@@ -33,5 +33,10 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/archive.js": {
+      "includeFiles": "public/content/archive.json"
+    }
+  }
 }

@@ -2,16 +2,10 @@
 
 Public reading site for the Bow Sisters Archive. It lives in this folder so the rest of the repo is untouched.
 
-## Connected to the original site
-Every deploy runs `build.mjs`, which reads the original page in the folder above (`../index.html`) and every image next to it, then builds the new site's sections and art from them. So anything added to the original page or its images shows up here automatically on the next push:
-
-- Sections, text, chips, family trees and galleries come straight from `../index.html`.
-- Every image file in the repo (top level, `assets/`, `assets/images/` or `images/`) gets a web-sized copy. Images the page doesn't show yet appear under **More art**, grouped by file name (`lina-…`, `sumire-…`, `katsulina-…`).
+## Where the content comes from
+- **The Claude archive** (main place to edit): anime, OCs, timeline and every canon story and AU, with chapters, comic pages and galleries, are copied into `public/content/archive.json` and `public/content/media/` when the author asks Claude to sync. Each sync gets a new `seed` value, and once it deploys it replaces edits made on the website since the last sync.
+- **The website's author mode**: signing in at `#author` with the `ADMIN_KEY` environment variable shows edit buttons on every page. Edits are saved to Vercel Blob (`api/archive.js`, images through `api/img.js`).
+- **The original Bow-Sisters page** (`../index.html` and the images next to it): `build.mjs` turns it into the Character guide on every deploy.
 
 ## Other parts
-- `public/index.html`: the site (story list, chapters, comics, reactions and comments)
-- `public/content/archive.json` and `public/content/oc/`: anime, OC profiles and art, and the timeline, copied from the Claude archive
-- `public/content/stories.json`: stories shared from the archive
-- `api/talk.js`: comments and reactions, saved in Vercel Blob
-
-Readers don't need an account. The author signs in at `#author` with the `ADMIN_KEY` environment variable to delete comments.
+- `api/talk.js`: comments and reactions, saved in Vercel Blob.
