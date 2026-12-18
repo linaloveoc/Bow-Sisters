@@ -51,7 +51,7 @@ function clean(node) {
 
 // The Claude archive sends its content through the GitHub connector as attached files, which GitHub stores as base64 text:
 //   archive-in/archive.txt   base64 of {seed, data}: the whole archive, joined into public/content/archive.json
-//   media-in/<seed>.txt      base64 of {<imageId>: <base64 JPEG>, ...}: pictures new in that update (kept, one file per update)
+//   media-in/<imageId>.b64   base64 of one JPEG, one file per new picture (older updates may hold media-in/<seed>.txt bundles)
 const unb64 = async f => Buffer.from((await readFile(f, 'utf8')).replace(/\s+/g, ''), 'base64').toString('utf8');
 
 async function archiveText() {
@@ -70,8 +70,8 @@ async function archiveImages() {
   if (!existsSync(IN)) return;
   await mkdir(path.join(MEDIA, 'thumb'), { recursive: true });
   let n = 0;
-  for (const f of (await readdir(IN)).filter(f => f.endsWith('.txt')).sort()) {
-    let pics; try { pics = JSON.parse(await unb64(path.join(IN, f))); } catch (err) { console.warn('Skipped picture file', f, err.message); continue; }
+  for (const f of (await readdir(IN)).filter(f => /\.(txt|b64)$/.test(f)).sort()) {
+    let pics; try { pics = f.endsWith('.b64') ? { [f.slice(0, -4)]: (await readFile(path.join(IN, f), 'utf8')).replace(/\s+/g, '') } : JSON.parse(await unb64(path.join(IN, f))); } catch (err) { console.warn('Skipped picture file', f, err.message); continue; }
     for (const [id, b64] of Object.entries(pics)) {
       if (!/^[a-f0-9]{32}$/.test(id)) continue;
       try {
