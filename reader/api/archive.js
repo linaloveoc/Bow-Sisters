@@ -5,7 +5,7 @@
 // once that deploys, edits saved for an older seed are replaced by the synced copy.
 import { put, get } from '@vercel/blob';
 import { readFile } from 'node:fs/promises';
-import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { timingSafeEqual } from 'node:crypto';
 
 const ACCESS = process.env.BLOB_ACCESS === 'public' ? 'public' : 'private';
@@ -13,7 +13,8 @@ const DOC = 'data/archive.json';
 const MAX = 4 * 1024 * 1024;
 
 const sameKey = (a, b) => { const x = Buffer.from(String(a || '')), y = Buffer.from(String(b || '')); return x.length > 0 && x.length === y.length && timingSafeEqual(x, y); };
-async function seed() { return JSON.parse(await readFile(path.join(process.cwd(), 'public', 'content', 'archive.json'), 'utf8')); }
+const SEED = fileURLToPath(new URL('../public/content/archive.json', import.meta.url));
+async function seed() { return JSON.parse(await readFile(SEED, 'utf8')); }
 async function saved() {
   try { const r = await get(DOC, { access: ACCESS, useCache: false }); return r ? JSON.parse(await new Response(r.stream).text()) : null; }
   catch { return null; }
