@@ -279,7 +279,7 @@ const COLORS=['#d61f3c','#4fb8c6','#ff7a8a','#9fe3ea','#f2c14e','#b08cff','#7cb3
 const FIELDS=[['appearance','Appearance'],['personality','Personality'],['backstory','Backstory'],['abilities','Abilities / powers'],['notes','Other notes']];
 const BOW='<svg class="bow" viewBox="0 0 100 60" aria-hidden="true"><path fill="#d61f3c" d="M50 30C35 8 8 4 6 18s26 20 44 12z"/><path fill="#4fb8c6" d="M50 30C65 8 92 4 94 18s-26 20-44 12z"/><path fill="#9e0f26" d="M48 32 34 58l9-4 7-20z"/><path fill="#2f8d99" d="M52 32l14 26-9-4-7-20z"/><circle cx="50" cy="30" r="7" fill="#f3eef6"/></svg>';
 
-let A={fandoms:[],ocs:[],events:[],stories:[]},rev=0,C=null;
+let A={fandoms:[],ocs:[],events:[],stories:[],guide:[]},rev=0,C=null;
 const S={ready:0,err:0,r:{v:'home'},q:'',talk:null,cdraft:'',jump:null,kind:null,draft:null};
 const store=(k,v)=>{try{v===undefined?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}};
 const load=k=>{try{return localStorage.getItem(k)||''}catch{return ''}};
@@ -337,18 +337,14 @@ const canSee=s=>!s.nsfw||adult||!!key;
 const grp=s=>s.nsfw?'nsfw':s.kind==='canon'?'canon':'au';
 const sOrd=(a,b)=>((a.order??1e9)-(b.order??1e9))||(a.title||'').localeCompare(b.title||'');
 const storiesOf=fid=>A.stories.filter(s=>s.fandomId===fid).sort(sOrd);
-function drawStories(fid){
+function drawStories(fid,v=S.r.v){
   const box=$('#slist');if(!box)return;
   const q=(S.sq||'').trim().toLowerCase(),all=storiesOf(fid);
   const hit=s=>!q||[s.title,plain(s.summary),...(s.ocIds||[]).map(i=>(oc(i)||{}).name||'')].join(' ').toLowerCase().includes(q);
   const group=(list,label,first)=>{const shown=list.filter(hit);if(!shown.length)return '';
     return `<h2${first?'':' style="margin-top:26px"'}>${label} <span class="mut" style="font-size:16px;font-style:normal">${shown.length}</span></h2><div class="stories">${shown.map((s,i)=>key&&!q?`<div class="sitem">${storyCard(s)}<div class="sacts"><button class="btn ghost sm" data-mv="${esc(s.id)}" data-d="-1" ${i===0?'disabled':''} aria-label="Move ${esc(s.title)} up">↑</button><button class="btn ghost sm" data-mv="${esc(s.id)}" data-d="1" ${i===shown.length-1?'disabled':''} aria-label="Move ${esc(s.title)} down">↓</button></div></div>`:storyCard(s)).join('')}</div>`};
   const canon=all.filter(s=>grp(s)==='canon'),alt=all.filter(s=>grp(s)==='au'),adultList=all.filter(s=>s.nsfw);
-  let html=group(canon,'Canon',true)+group(alt,'AUs',!canon.filter(hit).length);
-  if(adultList.length){
-    if(adult||key)html+=group(adultList,'NSFW · 18+',!html);
-    else html+=`<h2${html?' style="margin-top:26px"':''}>NSFW · 18+</h2><div class="lock"><strong>${adultList.length} stor${adultList.length===1?'y':'ies'} for adults only</strong><p>Confirm you’re 18 or older to see this section, its chapters and its images.</p><button class="btn" data-act="age">Verify my age</button></div>`;
-  }
+  const html=v==='ns'?group(adultList,'NSFW · 18+',true):group(canon,'Canon',true)+group(alt,'AUs',!canon.filter(hit).length);
   box.innerHTML=html||(q?'<p class="empty">No stories match that search.</p>':'<p class="empty">No stories yet.</p>');
 }
 const ocCard=o=>`<a class="card" href="#oc-${esc(o.id)}">${pic(o.art,fcol(o.fandomId),o.name)}<strong>${esc(o.name)}</strong><span>${esc(o.role||'')}</span></a>`;
@@ -368,7 +364,7 @@ function draw(){
   if(gated&&!canSee(gated))return gatePage(gated);
   if(v==='s'&&story(id))return storyPage(id);
   if(v==='c'&&chapter(id))return chapterPage(id);
-  if((v==='an'||v==='aus'||v==='tl')&&fandom(id))return animePage(v,id);
+  if((v==='an'||v==='aus'||v==='tl'||v==='ns')&&fandom(id))return animePage(v,id);
   if(v==='oc'&&oc(id))return ocPage(id);
   if(v==='guide')return guidePage();
   if(v==='author')return authorPage();
@@ -390,7 +386,7 @@ function homePage(){
     body=`<div class="agrid">${A.fandoms.map(f=>{const os=A.ocs.filter(o=>o.fandomId===f.id),imgs=os.filter(o=>okImg(o.art)).slice(0,4),n=storiesOf(f.id).length;
       return `<a class="acard" href="#an-${esc(f.id)}" style="--c:${col(f.color)}"><div class="band">${imgs.length?imgs.map(o=>`<img src="${esc(thumb(o.art))}" alt="">`).join(''):`<b>${esc((f.name||'?')[0])}</b>`}</div><strong>${esc(f.name)}</strong><span>${os.length} OC${os.length===1?'':'s'} · ${n} stor${n===1?'y':'ies'}</span></a>`}).join('')}${key?'<button class="acard new" data-act="addF"><em>+</em>Add anime</button>':''}</div>
     ${canon.length?`<h2 style="margin-top:34px">Canon stories</h2><div class="stories">${canon.map(storyCard).join('')}</div><p class="mut" style="margin-top:12px">Every AU is in its anime’s Canon & AUs tab.</p>`:''}
-    ${C?`<a class="guide" href="#guide"><span><small>Character guide</small><strong>Lore, family trees and the art archive</strong></span><b>→</b></a>`:''}`;
+    ${C||A.guide.length?`<a class="guide" href="#guide"><span><small>Character guide</small><strong>Lore, family trees and the art archive</strong></span><b>→</b></a>`:''}`;
   }
   $('#res').innerHTML=body;
 }
@@ -401,10 +397,11 @@ function animePage(v,id){
   const tab=(k,l,n)=>`<a href="#${k}-${esc(id)}" ${v===k?'aria-current="page"':''}>${l} <span style="opacity:.6;margin-left:6px">${n}</span></a>`;
   let body='';
   if(v==='an')body=`<div class="grid">${key?'<button class="card new" data-act="addOC"><em>+</em>New OC</button>':''}${os.map(ocCard).join('')}</div>${!os.length&&!key?'<p class="empty">No OCs here yet.</p>':''}`;
-  if(v==='aus')body=`<div class="tools"><input id="sq" type="search" placeholder="Search canon & AUs…" aria-label="Search canon and AUs" value="${esc(S.sq||'')}">${key?'<button class="btn" data-act="addS">+ New story or AU</button>':''}</div>${key?'<p class="mut" style="margin:-6px 0 14px;font-size:14px">Use ↑ ↓ to change the order. Clear the search to reorder.</p><p class="msg" id="fmsg" role="status" style="margin-top:-8px"></p>':''}<div id="slist"></div>`;
+  if(v==='aus'||(v==='ns'&&(adult||key)))body=`<div class="tools"><input id="sq" type="search" placeholder="Search canon & AUs…" aria-label="Search canon and AUs" value="${esc(S.sq||'')}">${key?'<button class="btn" data-act="addS">+ New story or AU</button>':''}</div>${key?'<p class="mut" style="margin:-6px 0 14px;font-size:14px">Use ↑ ↓ to change the order. Clear the search to reorder.</p><p class="msg" id="fmsg" role="status" style="margin-top:-8px"></p>':''}<div id="slist"></div>`;
   if(v==='tl')body=`${key?'<div class="tools"><button class="btn" data-act="addEv">+ Lore event</button></div>':''}${ev.length?`<ol class="tl">${ev.map(e=>`<li style="--c:${c}"><div class="ev"><small>${esc(e.when||'')}</small><strong>${esc(e.title)}</strong>${e.text?`<div class="rich">${rich(e.text)}</div>`:''}${(e.ocIds||[]).length?`<div class="schips">${e.ocIds.map(oc).filter(Boolean).map(o=>`<a href="#oc-${esc(o.id)}">${esc(o.name)}</a>`).join('')}</div>`:''}${key?`<div class="tools"><button class="btn ghost sm" data-editev="${esc(e.id)}">✎ Edit</button></div>`:''}</div></li>`).join('')}</ol>`:'<p class="empty">No lore events yet.</p>'}`;
-  $('#main').innerHTML=hero(f.color,`<a class="back" href="#home">← All anime</a><h1>${esc(f.name)}</h1>${key?`<div class="tools"><button class="btn edit sm" data-act="editF">✎ Edit anime</button></div>`:''}<nav class="tabs">${tab('an','OCs',os.length)}${tab('aus','Canon & AUs',ss.length)}${tab('tl','Timeline',ev.length)}</nav>`,'tabbed')+`<div class="wrap sec">${body}</div>`;
-  if(v==='aus')drawStories(id);
+  $('#main').innerHTML=hero(f.color,`<a class="back" href="#home">← All anime</a><h1>${esc(f.name)}</h1>${key?`<div class="tools"><button class="btn edit sm" data-act="editF">✎ Edit anime</button></div>`:''}<nav class="tabs">${tab('an','OCs',os.length)}${tab('aus','Canon & AUs',ss.filter(x=>!x.nsfw).length)}${tab('ns','NSFW 18+',ss.filter(x=>x.nsfw).length)}${tab('tl','Timeline',ev.length)}</nav>`,'tabbed')+`<div class="wrap sec">${body}</div>`;
+  if(v==='ns'&&!(adult||key)){const n=ss.filter(x=>x.nsfw).length;$('#main .sec').innerHTML=!n?'<p class="empty">No NSFW stories here yet.</p>':`<div class="lock"><strong>${n} stor${n===1?'y':'ies'} for adults only</strong><p>Confirm you’re 18 or older to see this section, its chapters and its images.</p><button class="btn" data-act="age">Verify my age</button></div>`}
+  else if(v==='aus'||v==='ns')drawStories(id,v);
 }
 
 function ocPage(id){
@@ -425,7 +422,7 @@ function ocPage(id){
 function storyPage(id){
   const s=story(id),f=fandom(s.fandomId)||{},chs=s.chapters||[],g=(s.gallery||[]).filter(x=>okImg(x.src));
   const fm=focus===s.id&&!key;
-  $('#main').innerHTML=hero(f.color,`${fm?'':`<a class="back" href="#aus-${esc(s.fandomId)}">← ${esc(f.name||'All')} stories</a>`}<div style="margin-top:6px"><span class="badge">${s.kind==='canon'?'Canon':'AU'}</span>${s.nsfw?' <span class="badge" style="background:#141a33;color:#fff">18+</span>':''}</div><h1>${esc(s.title)}</h1>${s.summary?`<div class="rich" style="max-width:62ch;margin-top:8px;font-weight:500">${rich(s.summary)}</div>`:''}${(s.ocIds||[]).length?`<div class="chips">${s.ocIds.map(oc).filter(Boolean).map(o=>fm?`<span style="font-size:13px;padding:3px 10px;border-radius:99px;background:rgb(255 255 255/.5);font-weight:700">${esc(o.name)}</span>`:`<a href="#oc-${esc(o.id)}" style="font-size:13px;padding:3px 10px;border-radius:99px;background:rgb(255 255 255/.5);font-weight:700;text-decoration:none">${esc(o.name)}</a>`).join('')}</div>`:''}<div class="row">${chs.length?`<a class="btn light" href="#c-${esc(chs[0].id)}">Start reading</a>`:''}<button class="btn light" data-share="${esc(s.id)}">↗ Share</button>${key?'<button class="btn edit sm" data-act="editS">✎ Edit story</button>':''}</div>`)+
+  $('#main').innerHTML=hero(f.color,`${fm?'':`<a class="back" href="#${s.nsfw?'ns':'aus'}-${esc(s.fandomId)}">← ${esc(f.name||'All')} stories</a>`}<div style="margin-top:6px"><span class="badge">${s.kind==='canon'?'Canon':'AU'}</span>${s.nsfw?' <span class="badge" style="background:#141a33;color:#fff">18+</span>':''}</div><h1>${esc(s.title)}</h1>${s.summary?`<div class="rich" style="max-width:62ch;margin-top:8px;font-weight:500">${rich(s.summary)}</div>`:''}${(s.ocIds||[]).length?`<div class="chips">${s.ocIds.map(oc).filter(Boolean).map(o=>fm?`<span style="font-size:13px;padding:3px 10px;border-radius:99px;background:rgb(255 255 255/.5);font-weight:700">${esc(o.name)}</span>`:`<a href="#oc-${esc(o.id)}" style="font-size:13px;padding:3px 10px;border-radius:99px;background:rgb(255 255 255/.5);font-weight:700;text-decoration:none">${esc(o.name)}</a>`).join('')}</div>`:''}<div class="row">${chs.length?`<a class="btn light" href="#c-${esc(chs[0].id)}">Start reading</a>`:''}<button class="btn light" data-share="${esc(s.id)}">↗ Share</button>${key?'<button class="btn edit sm" data-act="editS">✎ Edit story</button>':''}</div>`)+
   `<div class="wrap sec"><h2>Chapters</h2>${chs.length?`<ol class="chs">${chs.map((c,i)=>`<li><a href="#c-${esc(c.id)}"><b>${i+1}</b><span>${esc(c.title||'Chapter '+(i+1))}${(c.images||[]).length?`<small>${c.images.length} comic page${c.images.length===1?'':'s'}</small>`:''}</span></a></li>`).join('')}</ol>`:'<p class="mut">No chapters yet.</p>'}${key?'<div class="tools" style="margin-top:12px"><button class="btn" data-act="addCh">+ Add chapter</button></div>':''}</div>
   <div class="wrap sec"><h2>Gallery</h2>${g.length?`<div class="gal">${g.map((x,i)=>`<button data-gimg="${i}" aria-label="Open image ${i+1}"><img src="${esc(thumb(x.src))}" alt="${esc(x.caption||'')}" loading="lazy"></button>`).join('')}</div>`:'<p class="mut">No images yet.</p>'}${key?`<div class="tools" style="margin-top:12px"><label class="upl">+ Add images<input type="file" id="galUp" accept="image/*" multiple hidden></label></div><p class="msg" id="fmsg" role="status"></p>`:''}</div>`;
 }
@@ -444,7 +441,19 @@ function chapterPage(id){
   S.talk={ch:id,comments:null,reactions:{}};drawTalk();fetchTalk(id);
 }
 
+function gHtml(sec){
+  const t=h=>h?`<div class="rich">${rich(h)}</div>`:'',ch=c=>(c||[]).length?`<div class="chips">${c.map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</div>`:'',im=src=>okImg(src)?`<img src="${esc(thumb(src))}" data-full="${esc(src)}" alt="" loading="lazy">`:'',f=sec.feature,tn=v=>v==='kny'?'kny-line':v?'mha-line':'';
+  return `<section class="section" id="${esc(sec.id)}">${sec.eyebrow?`<div class="eyebrow">${esc(sec.eyebrow)}</div>`:''}${sec.title?`<h2>${esc(sec.title)}</h2>`:''}${sec.intro?`<div class="section-intro">${rich(sec.intro)}</div>`:''}
+  ${f&&(f.image||f.title||f.text)?`<div class="feature ${tn(f.tone||'mha')}">${im(f.image)}<div class="feature-copy">${f.eyebrow?`<div class="eyebrow">${esc(f.eyebrow)}</div>`:''}${f.title?`<h3>${esc(f.title)}</h3>`:''}${t(f.text)}${ch(f.chips)}</div></div>`:''}
+  ${(sec.cards||[]).length?`<div class="card-grid" style="margin-top:20px">${sec.cards.map(c=>`<div class="panel ${tn(c.tone)}">${c.label?`<small style="font-weight:700;color:var(--mut)">${esc(c.label)}</small>`:''}${c.title?`<h3>${esc(c.title)}</h3>`:''}${t(c.text)}${ch(c.chips)}</div>`).join('')}</div>`:''}
+  ${(sec.trees||[]).map(tr=>`<div class="tree" style="margin-top:20px">${tr.title?`<div class="eyebrow">${esc(tr.title)}</div>`:''}<div class="tree-row">${(tr.parents||[]).map((p,k)=>`${k?'<div class="arrow">♡</div>':''}<div class="person">${esc(p.name)}${p.sub?`<small>${esc(p.sub)}</small>`:''}</div>`).join('')}</div>${(tr.children||[]).length?`<div class="arrow">↓</div><div class="tree-row">${tr.children.map(p=>`<div class="person">${esc(p.name)}${p.sub?`<small>${esc(p.sub)}</small>`:''}</div>`).join('')}</div>`:''}</div>`).join('')}
+  ${(sec.galleries||[]).map(g=>`${g.title?`<h3 style="margin-top:28px">${esc(g.title)}</h3>`:''}<div class="gallery">${(g.items||[]).filter(x=>okImg(x.src)).map(x=>`<figure>${im(x.src)}${x.caption?`<figcaption>${esc(x.caption)}</figcaption>`:''}</figure>`).join('')}</div>`).join('')}</section>`;
+}
 function guidePage(){
+  if(A.guide.length){const secs=A.guide.slice().sort((a,b)=>(+a.order||0)-(+b.order||0)),first=secs[0];
+    $('#main').innerHTML=`<div class="wrap"><a class="back" href="#home" style="display:inline-flex;min-height:44px;align-items:center;font-weight:700;text-decoration:none;margin-top:8px">← Back to the archive</a><nav class="cnav" aria-label="Sections">${secs.slice(1).filter(x=>x.title).map(x=>`<button data-jump="${esc(x.id)}">${esc(x.title)}</button>`).join('')}</nav><div class="cintro classic">${first.eyebrow?`<div class="eyebrow">${esc(first.eyebrow)}</div>`:''}<h1>${esc(first.title||'Character guide')}</h1>${first.intro?rich(first.intro):''}</div></div><div class="wrap classic">${secs.slice(1).map(gHtml).join('')}</div>`;
+    if(S.jump){const el=document.getElementById(S.jump);S.jump=null;if(el)el.scrollIntoView()}
+    return}
   if(!C){homePage();return}
   $('#main').innerHTML=`<div class="wrap"><a class="back" href="#home" style="display:inline-flex;min-height:44px;align-items:center;font-weight:700;text-decoration:none;margin-top:8px">← Back to the archive</a><nav class="cnav" aria-label="Sections">${C.nav.map(l=>`<button data-jump="${esc(l.href.slice(1))}">${esc(l.text)}</button>`).join('')}${C.extra.length?'<button data-jump="more-art">More art</button>':''}</nav>${C.intro?`<div class="cintro classic">${C.intro}</div>`:''}</div>
   <div class="wrap classic">${C.body}${C.extra.length?`<section class="section" id="more-art"><div class="eyebrow">Art archive</div><h2>More art</h2>${C.extra.map(g=>`<h3 style="margin-top:28px">${esc(g.name)}</h3><div class="xgal">${g.items.map(x=>`<figure><img src="${esc(x.thumb)}" data-full="${esc(x.full)}" alt="${esc(g.name+': '+x.caption)}" loading="lazy"><figcaption>${esc(x.caption)}</figcaption></figure>`).join('')}</div>`).join('')}</section>`:''}</div>`;
@@ -704,14 +713,14 @@ document.addEventListener('paste',e=>{
 });
 
 /* ---------- routing and loading ---------- */
-const VIEWS=['s','c','an','aus','tl','oc'];
+const VIEWS=['s','c','an','aus','tl','oc','ns'];
 function route(){let h=location.hash.slice(1);if(h.startsWith('share-')){focus=h.slice(6);try{sessionStorage.setItem('bsa-focus',focus)}catch{}h='s-'+focus}const i=h.indexOf('-'),v=i<0?h:h.slice(0,i);S.jump=null;if(h==='author'||h==='guide')S.r={v:h};else if(i>0&&VIEWS.includes(v))S.r={v,id:h.slice(i+1)};else if(!h||h==='home')S.r={v:'home'};else{S.r={v:'guide'};S.jump=h}if(S.r.v!=='c')S.talk=null;close();const j=S.jump;draw();if(!j)scrollTo(0,0)}
 addEventListener('hashchange',route);
 route();
 const getJson=u=>fetch(u,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
 Promise.all([getJson('/api/archive').then(a=>a||getJson('/content/archive.json')),getJson('/content/classic.json')]).then(([a,c])=>{
   if(!a){S.err=1;draw();return}
-  for(const k of ['fandoms','ocs','events','stories'])A[k]=Array.isArray(a[k])?a[k]:[];rev=+a.rev||0;
+  for(const k of ['fandoms','ocs','events','stories','guide'])A[k]=Array.isArray(a[k])?a[k]:[];rev=+a.rev||0;
   if(c&&typeof c.body==='string')C={nav:Array.isArray(c.nav)?c.nav:[],intro:c.intro||'',body:c.body,extra:Array.isArray(c.extra)?c.extra:[]};
   S.ready=1;draw();
 });

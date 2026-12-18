@@ -7,7 +7,7 @@ Public reading site for the Bow Sisters Archive. It lives in this folder so the 
 - **Story order and the NSFW section** come from the Claude archive on each sync; for stories never ordered there, the order set on the website is kept.
 - **NSFW stories** need readers to confirm they are 18+ (a date-of-birth check kept in their browser). Share links (`#share-<id>`) keep readers on that one story.
 - **The website's author mode**: signing in at `#author` with the `ADMIN_KEY` environment variable shows edit buttons on every page. Edits are saved to Vercel Blob (`api/archive.js`, images through `api/img.js`).
-- **The original Bow-Sisters page** (`../index.html` and the images next to it): `build.mjs` turns it into the Character guide on every deploy.
+- **Character guide**: edited in the Claude archive and copied in each sync (`guide` in `archive.json`). Until the first sync with a guide, `build.mjs` builds it from the original Bow-Sisters page (`../index.html`) instead.
 
 ## Other parts
 - `api/talk.js`: comments and reactions, saved in Vercel Blob.
