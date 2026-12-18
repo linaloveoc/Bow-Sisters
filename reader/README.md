@@ -4,7 +4,8 @@ Public reading site for the Bow Sisters Archive. It lives in this folder so the 
 
 ## Where the content comes from
 - **The Claude archive** (main place to edit): anime, OCs, timeline and every canon story and AU, with chapters, comic pages and galleries, are copied into `public/content/archive.json` and `public/content/media/` when the author asks Claude to sync. Each sync gets a new `seed` value, and once it deploys it replaces edits made on the website since the last sync.
-- **Story order** set with the ↑ ↓ buttons on the website is read from the live site and kept on each sync.
+- **Story order and the NSFW section** come from the Claude archive on each sync; for stories never ordered there, the order set on the website is kept.
+- **NSFW stories** need readers to confirm they are 18+ (a date-of-birth check kept in their browser). Share links (`#share-<id>`) keep readers on that one story.
 - **The website's author mode**: signing in at `#author` with the `ADMIN_KEY` environment variable shows edit buttons on every page. Edits are saved to Vercel Blob (`api/archive.js`, images through `api/img.js`).
 - **The original Bow-Sisters page** (`../index.html` and the images next to it): `build.mjs` turns it into the Character guide on every deploy.
 
