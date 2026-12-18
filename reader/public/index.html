@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BowSistersArchive</title>
+<meta name="description" content="Original character stories, canon and AUs, with comics. Read each chapter, react and leave a comment.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,700&family=M+PLUS+Rounded+1c:wght@400;500;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,700;1,7..72,400;1,7..72,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e0b12;--ink:#f3eef6;--mut:#b3a8bf;--card:#1a1520;--line:#33293d;--red:#d61f3c;--teal:#4fb8c6;--deep:#15101b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background-color:var(--bg);background-image:radial-gradient(rgb(214 31 60/.14) 1.6px,transparent 2.2px),radial-gradient(rgb(79 184 198/.14) 1.6px,transparent 2.2px);background-size:26px 26px;background-position:0 0,13px 13px;color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:700;line-height:1.05;margin:0}
+a{color:inherit}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--deep);border-bottom:4px solid var(--red)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;min-height:52px;gap:12px}
+.top a{font-family:"Playfair Display",serif;font-style:italic;font-weight:700;font-size:20px;text-decoration:none}
+.top a i{color:var(--red)}
+.top span{font-size:13px;color:var(--mut)}
+.fury{position:relative;overflow:hidden;padding:48px 0 84px}
+.fury .flow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.paper{position:relative;max-width:540px;margin:0 auto;background:#16111c;border:2px dashed var(--red);border-radius:14px;padding:36px 18px 24px;text-align:center;transform:rotate(-1.2deg)}
+.paper .bow{position:absolute;left:50%;top:-30px;width:90px;margin-left:-45px}
+.paper h1{font-size:clamp(36px,9vw,58px)}
+.paper p{margin:8px 0 0;color:var(--mut)}
+.tape{position:absolute;height:22px;opacity:.85}
+.t1{left:-16px;top:26px;width:130px;background:var(--red);transform:rotate(-14deg)}
+.t2{right:-16px;top:50px;width:140px;background:var(--teal);transform:rotate(10deg)}
+</style>
+<div class="top"><div class="wrap"><a href="#home">Bow Sisters <i>Archive</i></a><span id="status"></span></div></div>
+
+<style>
+main{padding-bottom:48px}
+.sec{padding-top:24px}
+.sec h2{font-size:26px;margin:0 0 14px}
+.empty{text-align:center;padding:40px 16px;color:var(--mut)}
+.empty h2{color:var(--ink);font-size:30px;margin-bottom:8px}
+.mut{color:var(--mut);margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--red);color:#fff;font-weight:700;cursor:pointer;text-decoration:none}
+.btn.ghost{background:transparent;border:2px solid var(--line);color:var(--ink)}
+.btn.light{background:#fff;color:#141a33}
+.btn[disabled]{opacity:.5;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.hero{background:var(--c,var(--red));color:var(--fg,#fff);padding:22px 0 22px}
+.hero h1{font-size:clamp(30px,8vw,50px);margin-top:8px}
+.hero .back{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-decoration:none}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--teal);color:#0e0b12}
+.badge.au{background:var(--red);color:#fff}
+.hero .badge{background:rgb(255 255 255/.85);color:#141a33}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips span{font-size:13px;padding:3px 10px;border-radius:99px;background:rgb(255 255 255/.5);font-weight:700}
+.stories{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:18px;padding-top:8px}
+.story{position:relative;display:grid;grid-template-columns:92px 1fr;gap:14px;padding:12px;border-radius:16px;border:1px solid var(--line);background:var(--card);text-decoration:none;transition:transform .15s}
+.stories>a:nth-child(odd){transform:rotate(-1.1deg)}.stories>a:nth-child(even){transform:rotate(1.1deg)}
+.stories>a:hover{transform:rotate(0) translateY(-3px)}
+.story::before{content:"";position:absolute;top:-9px;left:50%;width:66px;height:18px;margin-left:-33px;background:var(--red);opacity:.85;transform:rotate(-4deg)}
+.stories>a:nth-child(even)::before{background:var(--teal);transform:rotate(3deg)}
+.pic{aspect-ratio:3/4;border-radius:10px;background:var(--c);display:grid;place-items:center;overflow:hidden}
+.pic img{width:100%;height:100%;object-fit:cover}
+.pic b{font-family:"Playfair Display",serif;font-style:italic;font-size:48px;color:#fff}
+.story strong{display:block;font-size:19px;line-height:1.2;margin-top:6px}
+.story p{margin:4px 0 0;color:var(--mut);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.story small{display:block;color:var(--mut);margin-top:6px}
+.rich p{margin:0 0 .8em}.rich p:last-child{margin-bottom:0}
+.chs{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.chs a{display:flex;gap:14px;align-items:center;min-height:56px;padding:10px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);text-decoration:none}
+.chs b{font-family:"Playfair Display",serif;font-style:italic;font-size:22px;color:var(--red);min-width:2ch}
+.chs small{display:block;color:var(--mut)}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.gal button{aspect-ratio:1;padding:0;border:0;border-radius:12px;overflow:hidden;cursor:pointer;background:var(--line)}
+.gal img{width:100%;height:100%;object-fit:cover;display:block}
+.read{max-width:68ch;margin:0 auto;padding-top:28px;font:18px/1.8 Literata,Georgia,serif}
+.read .rich p{margin:0 0 1.1em}
+.cpage{display:block;width:100%;height:auto;border-radius:6px;margin:0 0 12px;background:var(--card)}
+.pager{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;max-width:68ch;margin:28px auto 0;border-top:1px solid var(--line);padding-top:18px}
+</style>
+<main id="main"><p class="empty">Loading stories…</p></main>
+
+<style>
+.talk{max-width:68ch;margin:34px auto 0;border-top:1px solid var(--line);padding-top:22px}
+.talk h2{font-size:24px;margin:0 0 12px}
+.reacts{display:flex;flex-wrap:wrap;gap:8px}
+.rx{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:99px;border:2px solid var(--line);background:var(--card);cursor:pointer;font-size:18px}
+.rx b{font-size:14px}
+.rx.on{border-color:var(--red);background:color-mix(in srgb,var(--red) 22%,var(--card))}
+.cl{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:10px}
+.cl li{padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card)}
+.cl .cm{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.cl small{color:var(--mut)}
+.cl p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.del{margin-left:auto;border:0;background:none;color:var(--red);font-weight:700;text-decoration:underline;cursor:pointer;min-height:32px}
+form label{display:block;font-weight:700;font-size:14px;margin-top:12px}
+form input,form textarea{display:block;width:100%;margin-top:4px;min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:16px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+#sheet{position:fixed;inset:0;z-index:20;display:none;background:rgb(10 8 16/.8);align-items:center;justify-content:center;padding:16px}
+#sheet.on{display:flex}
+#sheet img{max-width:100%;max-height:78vh;border-radius:12px;display:block}
+#sheet .box{max-width:900px;width:100%}
+#sheet p{margin:10px 0 0}
+footer{border-top:1px solid var(--line);padding:18px 0 30px;color:var(--mut);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+footer a{color:var(--mut)}
+</style>
+<div id="sheet" role="dialog" aria-modal="true"><div class="box" id="sheetBox"></div></div>
+<footer><div class="wrap"><span>Stories and art belong to their author. Please don’t repost.</span><a href="#author">Author</a></div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const col=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:'#9a90a8';
+const okSrc=s=>typeof s==='string'&&/^\/content\/img\/[A-Za-z0-9._-]+$/.test(s);
+const RX=['💝','😭','🔥','😂','😱','⭐'];
+const S={stories:[],ready:0,r:{v:'home'},talk:null,draft:''};
+let reader='';try{reader=localStorage.getItem('bsa-reader')||'';if(!reader){reader=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem('bsa-reader',reader)}}catch{reader=Math.random().toString(36).slice(2)}
+const store=(k,v)=>{try{v===undefined?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}};
+const load=k=>{try{return localStorage.getItem(k)||''}catch{return ''}};
+let key='';try{key=sessionStorage.getItem('bsa-key')||''}catch{}
+
+/* only bold, italic, underline, strikethrough, paragraphs and line breaks */
+function safe(html){
+  const doc=new DOMParser().parseFromString(String(html||''),'text/html'),ok=/^(P|BR|B|STRONG|I|EM|U|S|STRIKE|DEL)$/;
+  const walk=n=>[...n.childNodes].map(c=>c.nodeType===3?esc(c.nodeValue):c.nodeType===1?(ok.test(c.tagName)?(c.tagName==='BR'?'<br>':`<${c.tagName.toLowerCase()}>${walk(c)}</${c.tagName.toLowerCase()}>`):walk(c)):'').join('');
+  return walk(doc.body);
+}
+const story=id=>S.stories.find(s=>s.id===id);
+const chapter=id=>{for(const s of S.stories){const i=(s.chapters||[]).findIndex(c=>c.id===id);if(i>=0)return {s,i,c:s.chapters[i]}}return null};
+const pic=(s)=>`<div class="pic" style="--c:${col(s.color)}">${okSrc(s.cover)?`<img src="${esc(s.cover)}" alt="">`:`<b>${esc((s.title||'?').trim()[0]||'?')}</b>`}</div>`;
+const fg=c=>{const n=parseInt(col(c).slice(1),16),L=(0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255))/255;return L>0.62?'#141a33':'#fff'};
+const hero=(s,inner)=>`<section class="hero" style="--c:${col(s.color)};--fg:${fg(s.color)}"><div class="wrap">${inner}</div></section>`;
+
+function draw(){
+  const m=$('#main'),{v,id}=S.r;
+  if(!S.ready){m.innerHTML='<p class="empty">Loading stories…</p>';return}
+  if(v==='s'&&story(id))return storyPage(id);
+  if(v==='c'&&chapter(id))return chapterPage(id);
+  if(v==='author')return authorPage();
+  homePage();
+}
+
+function homePage(){
+  $('#main').innerHTML=`<section class="fury"><svg class="flow" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true"><path d="M-20 250 C80 140 170 290 260 180 S 380 90 420 130" stroke="#d61f3c" stroke-width="24" fill="none"/><path d="M-20 276 C90 180 180 300 270 214 S 390 130 420 164" stroke="#4fb8c6" stroke-width="14" fill="none"/></svg><span class="tape t1"></span><span class="tape t2"></span><div class="wrap"><div class="paper"><svg class="bow" viewBox="0 0 100 60" aria-hidden="true"><path fill="#d61f3c" d="M50 30C35 8 8 4 6 18s26 20 44 12z"/><path fill="#4fb8c6" d="M50 30C65 8 92 4 94 18s-26 20-44 12z"/><path fill="#9e0f26" d="M48 32 34 58l9-4 7-20z"/><path fill="#2f8d99" d="M52 32l14 26-9-4-7-20z"/><circle cx="50" cy="30" r="7" fill="#f3eef6"/></svg><h1>Bow Sisters Archive</h1><p>Stories of Lina and Sumire, canon and AU</p></div></div></section>
+  <div class="wrap sec">${S.stories.length?`<h2>Stories</h2><div class="stories">${S.stories.map(s=>{const n=(s.chapters||[]).length;return `<a class="story" href="#s-${esc(s.id)}">${pic(s)}<div><span class="badge ${s.kind==='canon'?'':'au'}">${s.kind==='canon'?'Canon':'AU'}</span>${s.fandom?` <small style="display:inline">${esc(s.fandom)}</small>`:''}<strong>${esc(s.title)}</strong>${s.blurb?`<p>${esc(s.blurb)}</p>`:''}<small>${n} chapter${n===1?'':'s'}</small></div></a>`}).join('')}</div>`:'<div class="empty"><h2>No stories yet</h2><p>New stories will appear here soon.</p></div>'}</div>`;
+}
+
+function storyPage(id){
+  const s=story(id),chs=s.chapters||[],g=(s.gallery||[]).filter(x=>okSrc(x.src));
+  $('#main').innerHTML=hero(s,`<a class="back" href="#home">← All stories</a>${s.fandom?`<p style="margin:0;font-weight:700">${esc(s.fandom)}</p>`:''}<div style="margin-top:6px"><span class="badge">${s.kind==='canon'?'Canon':'AU'}</span></div><h1>${esc(s.title)}</h1>${s.summaryHtml?`<div class="rich" style="max-width:62ch;margin-top:8px;font-weight:500">${safe(s.summaryHtml)}</div>`:''}${(s.ocs||[]).length?`<div class="chips">${s.ocs.map(n=>`<span>${esc(n)}</span>`).join('')}</div>`:''}${chs.length?`<div class="row"><a class="btn light" href="#c-${esc(chs[0].id)}">Start reading</a></div>`:''}`)+
+  `<div class="wrap sec"><h2>Chapters</h2>${chs.length?`<ol class="chs">${chs.map((c,i)=>`<li><a href="#c-${esc(c.id)}"><b>${i+1}</b><span>${esc(c.title||'Chapter '+(i+1))}${(c.images||[]).length?`<small>${c.images.length} comic page${c.images.length===1?'':'s'}</small>`:''}</span></a></li>`).join('')}</ol>`:'<p class="mut">No chapters yet.</p>'}</div>
+  ${g.length?`<div class="wrap sec"><h2>Gallery</h2><div class="gal">${g.map((x,i)=>`<button data-img="${i}" aria-label="Open image ${i+1}"><img src="${esc(x.src)}" alt="${esc(x.caption||'')}" loading="lazy"></button>`).join('')}</div></div>`:''}`;
+}
+
+function chapterPage(id){
+  const {s,i,c}=chapter(id),chs=s.chapters,prev=chs[i-1],next=chs[i+1];
+  $('#main').innerHTML=hero(s,`<a class="back" href="#s-${esc(s.id)}">← ${esc(s.title)}</a><p style="margin:0">Chapter ${i+1} of ${chs.length}</p><h1 style="font-size:clamp(28px,6vw,44px)">${esc(c.title||'Chapter '+(i+1))}</h1>`)+
+  `<article class="wrap read">${(c.images||[]).filter(okSrc).map((x,j)=>`<img class="cpage" src="${esc(x)}" alt="Page ${j+1}" loading="lazy">`).join('')}${c.bodyHtml?`<div class="rich">${safe(c.bodyHtml)}</div>`:''}</article>
+  <section class="wrap talk"><h2>Reactions</h2><div class="reacts" id="reacts"></div><p class="mut" id="rMsg" role="status" style="margin-top:6px"></p>
+  <h2 style="margin-top:26px">Comments</h2><div id="clist"><p class="mut">Loading comments…</p></div>
+  <form id="cForm"><label for="cName">Your name</label><input id="cName" maxlength="40" autocomplete="nickname" value="${esc(load('bsa-name'))}" required>
+  <label for="cText">Comment</label><textarea id="cText" maxlength="2000" rows="3" placeholder="What did you think of this chapter?" required>${esc(S.draft)}</textarea>
+  <div class="hp" aria-hidden="true"><label for="cWeb">Website</label><input id="cWeb" tabindex="-1" autocomplete="off"></div>
+  <div class="row" style="margin-top:12px"><button class="btn" type="submit">Post comment</button></div><p class="mut" id="cMsg" role="status" style="margin-top:8px"></p></form></section>
+  <div class="wrap"><div class="pager">${prev?`<a class="btn ghost" href="#c-${esc(prev.id)}">← ${esc(prev.title||'Previous')}</a>`:'<span></span>'}${next?`<a class="btn" href="#c-${esc(next.id)}">${esc(next.title||'Next')} →</a>`:`<a class="btn" href="#s-${esc(s.id)}">Back to story</a>`}</div></div>`;
+  S.talk={ch:id,comments:null,reactions:{}};drawTalk();fetchTalk(id);
+}
+
+async function api(body){
+  const r=await fetch('/api/talk',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Something went wrong');return j;
+}
+async function fetchTalk(ch){
+  try{const r=await fetch('/api/talk?ch='+encodeURIComponent(ch));const j=await r.json();if(!r.ok)throw new Error(j.error);if(S.talk&&S.talk.ch===ch){S.talk.comments=j.comments||[];S.talk.reactions=j.reactions||{};drawTalk()}}
+  catch{const l=$('#clist');if(l&&S.talk&&S.talk.ch===ch)l.innerHTML='<p class="mut">Comments couldn’t load. Refresh to try again.</p>'}
+}
+const mineKey=ch=>'bsa-r-'+ch;
+function drawTalk(){
+  const t=S.talk,R=$('#reacts'),L=$('#clist');if(!t||!R)return;
+  const mine=load(mineKey(t.ch));
+  R.innerHTML=RX.map((e,i)=>`<button class="rx${mine===String(i)?' on':''}" data-react="${i}" aria-pressed="${mine===String(i)}" aria-label="React ${e}"><span>${e}</span><b>${t.reactions[e]||''}</b></button>`).join('');
+  if(t.comments===null)return;
+  L.innerHTML=t.comments.length?`<ul class="cl">${t.comments.map(c=>`<li><div class="cm"><strong>${esc(c.name)}</strong><small>${esc(new Date(+c.at||0).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}))}</small>${key?`<button class="del" data-del="${esc(c.id)}">Delete</button>`:''}</div><p>${esc(c.text)}</p></li>`).join('')}</ul>`:'<p class="mut" style="margin-bottom:14px">No comments yet. Be the first.</p>';
+}
+
+function authorPage(){
+  $('#main').innerHTML=`<div class="wrap sec" style="max-width:560px"><h2>Author tools</h2>${key?`<p>You’re signed in as the author on this device. Delete buttons now show under every comment.</p><div class="row"><button class="btn ghost" id="signOut">Sign out</button><a class="btn" href="#home">Back to stories</a></div>`:`<p class="mut">Enter your author key to delete comments. Your key is in your Vercel project’s environment variables, under ADMIN_KEY.</p><form id="kForm"><label for="kIn">Author key</label><input id="kIn" type="password" autocomplete="current-password" required><div class="row"><button class="btn" type="submit">Sign in</button></div><p class="mut" id="kMsg" role="status" style="margin-top:8px"></p></form>`}</div>`;
+}
+
+function sheet(html){$('#sheetBox').innerHTML=html;$('#sheet').classList.add('on')}
+function close(){$('#sheet').classList.remove('on')}
+
+document.addEventListener('click',async e=>{
+  if(e.target.id==='sheet'){close();return}
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if('close' in d){close();return}
+  if(d.img){const s=story(S.r.id),g=(s.gallery||[]).filter(x=>okSrc(x.src)),i=+d.img,x=g[i];if(!x)return;sheet(`<img src="${esc(x.src)}" alt="${esc(x.caption||'')}">${x.caption?`<p>${esc(x.caption)}</p>`:''}<div class="row">${i>0?`<button class="btn ghost" data-img="${i-1}">← Previous</button>`:''}<button class="btn ghost" data-close>Close</button>${i<g.length-1?`<button class="btn ghost" data-img="${i+1}">Next →</button>`:''}</div>`);return}
+  if(d.react&&S.talk){
+    const t=S.talk,i=+d.react,e2=RX[i],prev=load(mineKey(t.ch)),next=prev===String(i)?-1:i;
+    if(prev!==''&&RX[+prev])t.reactions[RX[+prev]]=Math.max(0,(t.reactions[RX[+prev]]||1)-1);
+    if(next>=0)t.reactions[e2]=(t.reactions[e2]||0)+1;
+    store(mineKey(t.ch),next>=0?String(next):undefined);drawTalk();
+    try{await api({action:'react',ch:t.ch,reader,i:next});$('#rMsg').textContent=''}catch(err){$('#rMsg').textContent='Couldn’t save your reaction: '+err.message}
+    return;
+  }
+  if(d.del){if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Tap again to delete';return}
+    try{await api({action:'delete',id:d.del,key});S.talk.comments=S.talk.comments.filter(c=>c.id!==d.del);drawTalk()}catch(err){b.textContent=err.message}return}
+  if(b.id==='signOut'){key='';try{sessionStorage.removeItem('bsa-key')}catch{}authorPage()}
+});
+
+document.addEventListener('input',e=>{if(e.target.id==='cText')S.draft=e.target.value});
+
+document.addEventListener('submit',async e=>{
+  e.preventDefault();const f=e.target;
+  if(f.id==='cForm'){
+    const name=$('#cName').value.trim(),text=$('#cText').value.trim(),m=$('#cMsg'),btn=f.querySelector('button[type=submit]');
+    if(!name||!text){m.textContent='Add your name and a comment.';return}
+    btn.disabled=true;m.textContent='Posting…';
+    try{const j=await api({action:'comment',ch:S.talk.ch,name,text,website:$('#cWeb').value});store('bsa-name',name);S.draft='';$('#cText').value='';m.textContent='Posted';if(j.comment&&S.talk.comments){S.talk.comments.push(j.comment);drawTalk()}}
+    catch(err){m.textContent='Couldn’t post: '+err.message}
+    btn.disabled=false;
+  }
+  if(f.id==='kForm'){
+    const k=$('#kIn').value.trim(),m=$('#kMsg');m.textContent='Checking…';
+    try{const j=await api({action:'check',key:k});if(!j.ok)throw new Error('That key doesn’t match');key=k;try{sessionStorage.setItem('bsa-key',k)}catch{}authorPage()}
+    catch(err){m.textContent=err.message}
+  }
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+
+function route(){const h=location.hash.slice(1),i=h.indexOf('-');S.r=h==='author'?{v:'author'}:i<0?{v:'home'}:{v:h.slice(0,i),id:h.slice(i+1)};if(S.r.v!=='c')S.talk=null;close();draw();scrollTo(0,0)}
+addEventListener('hashchange',route);
+route();
+fetch('/content/stories.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{S.stories=Array.isArray(j.stories)?j.stories:[];S.ready=1;draw()}).catch(()=>{$('#main').innerHTML='<div class="wrap empty"><h2>Couldn’t load the stories</h2><p>Check your connection and refresh.</p></div>'});
+}
+</script>
+</body>
+</html>
