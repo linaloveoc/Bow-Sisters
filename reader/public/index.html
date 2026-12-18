@@ -253,6 +253,11 @@ legend{font-weight:700;padding:0 6px}
 .ed:empty::before{content:attr(data-ph);color:var(--mut)}
 .msg{color:var(--mut);margin:10px 0 0;min-height:1.4em}
 input[hidden]{display:none!important}
+#sq{flex:1 1 260px;min-height:48px;padding:0 16px;border-radius:14px;border:2px solid var(--teal);background:var(--card);font-size:16px}
+.sitem{display:grid;gap:6px}
+.sitem .story{transform:none}
+.sacts{display:flex;gap:8px;justify-content:flex-end}
+.btn[disabled]{opacity:.4;cursor:default}
 </style>
 <div id="sheet" role="dialog" aria-modal="true"><div class="box" id="sheetBox"></div></div>
 <footer><div class="wrap"><span>Stories and art belong to their author. Please don’t repost.</span><a href="#author">Author</a></div></footer>
@@ -323,7 +328,18 @@ try{document.execCommand('defaultParagraphSeparator',false,'p')}catch{}
 /* ---------- small pieces ---------- */
 const pic=(src,c,name,cls='')=>`<div class="pic ${cls}" style="--c:${c}">${okImg(src)?`<img src="${esc(thumb(src))}" alt="" loading="lazy">`:`<b>${esc((name||'?').trim()[0]||'?')}</b>`}</div>`;
 const hero=(c,inner,cls='')=>`<section class="hero ${cls}" style="--c:${col(c)};--fg:${fg(c)}"><div class="wrap">${inner}</div></section>`;
-const storiesOf=fid=>A.stories.filter(s=>s.fandomId===fid);
+const sOrd=(a,b)=>((a.order??1e9)-(b.order??1e9))||(a.title||'').localeCompare(b.title||'');
+const storiesOf=fid=>A.stories.filter(s=>s.fandomId===fid).sort(sOrd);
+function drawStories(fid){
+  const box=$('#slist');if(!box)return;
+  const q=(S.sq||'').trim().toLowerCase(),all=storiesOf(fid);
+  const hit=s=>!q||[s.title,plain(s.summary),...(s.ocIds||[]).map(i=>(oc(i)||{}).name||'')].join(' ').toLowerCase().includes(q);
+  const group=(list,label,first)=>{const shown=list.filter(hit);if(!shown.length)return '';
+    return `<h2${first?'':' style="margin-top:26px"'}>${label} <span class="mut" style="font-size:16px;font-style:normal">${shown.length}</span></h2><div class="stories">${shown.map((s,i)=>key&&!q?`<div class="sitem">${storyCard(s)}<div class="sacts"><button class="btn ghost sm" data-mv="${esc(s.id)}" data-d="-1" ${i===0?'disabled':''} aria-label="Move ${esc(s.title)} up">↑</button><button class="btn ghost sm" data-mv="${esc(s.id)}" data-d="1" ${i===shown.length-1?'disabled':''} aria-label="Move ${esc(s.title)} down">↓</button></div></div>`:storyCard(s)).join('')}</div>`};
+  const canon=all.filter(s=>s.kind==='canon'),alt=all.filter(s=>s.kind!=='canon');
+  const html=group(canon,'Canon',true)+group(alt,'AUs',!canon.filter(hit).length);
+  box.innerHTML=html||(q?'<p class="empty">No stories match that search.</p>':'<p class="empty">No stories yet.</p>');
+}
 const ocCard=o=>`<a class="card" href="#oc-${esc(o.id)}">${pic(o.art,fcol(o.fandomId),o.name)}<strong>${esc(o.name)}</strong><span>${esc(o.role||'')}</span></a>`;
 const storyCard=s=>{const n=(s.chapters||[]).length,b=plain(s.summary);return `<a class="story" href="#s-${esc(s.id)}">${pic(s.cover,fcol(s.fandomId),s.title)}<div><span class="badge ${s.kind==='canon'?'':'au'}">${s.kind==='canon'?'Canon':'AU'}</span><strong>${esc(s.title)}</strong>${b?`<p>${esc(b)}</p>`:''}${(s.ocIds||[]).length?`<div class="schips">${s.ocIds.map(oc).filter(Boolean).map(o=>`<span>${esc(o.name)}</span>`).join('')}</div>`:''}<small>${n} chapter${n===1?'':'s'}${(s.gallery||[]).length?` · ${s.gallery.length} image${s.gallery.length===1?'':'s'}`:''}</small></div></a>`};
 const duo=(first,label)=>{const o=A.ocs.find(x=>(x.name||'').split(/\s+/)[0].toLowerCase()===first);return o?`<a href="#oc-${esc(o.id)}">${label}</a>`:`<span>${label}</span>`};
@@ -370,10 +386,10 @@ function animePage(v,id){
   const tab=(k,l,n)=>`<a href="#${k}-${esc(id)}" ${v===k?'aria-current="page"':''}>${l} <span style="opacity:.6;margin-left:6px">${n}</span></a>`;
   let body='';
   if(v==='an')body=`<div class="grid">${key?'<button class="card new" data-act="addOC"><em>+</em>New OC</button>':''}${os.map(ocCard).join('')}</div>${!os.length&&!key?'<p class="empty">No OCs here yet.</p>':''}`;
-  if(v==='aus'){const canon=ss.filter(s=>s.kind==='canon').sort((a,b)=>a.title.localeCompare(b.title)),alt=ss.filter(s=>s.kind!=='canon').sort((a,b)=>a.title.localeCompare(b.title));
-    body=`${key?'<div class="tools"><button class="btn" data-act="addS">+ New story or AU</button></div>':''}${!ss.length?'<p class="empty">No stories yet.</p>':''}${canon.length?`<h2>Canon</h2><div class="stories">${canon.map(storyCard).join('')}</div>`:''}${alt.length?`<h2 style="margin-top:26px">AUs</h2><div class="stories">${alt.map(storyCard).join('')}</div>`:''}`}
+  if(v==='aus')body=`<div class="tools"><input id="sq" type="search" placeholder="Search canon & AUs…" aria-label="Search canon and AUs" value="${esc(S.sq||'')}">${key?'<button class="btn" data-act="addS">+ New story or AU</button>':''}</div>${key?'<p class="mut" style="margin:-6px 0 14px;font-size:14px">Use ↑ ↓ to change the order. Clear the search to reorder.</p><p class="msg" id="fmsg" role="status" style="margin-top:-8px"></p>':''}<div id="slist"></div>`;
   if(v==='tl')body=`${key?'<div class="tools"><button class="btn" data-act="addEv">+ Lore event</button></div>':''}${ev.length?`<ol class="tl">${ev.map(e=>`<li style="--c:${c}"><div class="ev"><small>${esc(e.when||'')}</small><strong>${esc(e.title)}</strong>${e.text?`<div class="rich">${rich(e.text)}</div>`:''}${(e.ocIds||[]).length?`<div class="schips">${e.ocIds.map(oc).filter(Boolean).map(o=>`<a href="#oc-${esc(o.id)}">${esc(o.name)}</a>`).join('')}</div>`:''}${key?`<div class="tools"><button class="btn ghost sm" data-editev="${esc(e.id)}">✎ Edit</button></div>`:''}</div></li>`).join('')}</ol>`:'<p class="empty">No lore events yet.</p>'}`;
   $('#main').innerHTML=hero(f.color,`<a class="back" href="#home">← All anime</a><h1>${esc(f.name)}</h1>${key?`<div class="tools"><button class="btn edit sm" data-act="editF">✎ Edit anime</button></div>`:''}<nav class="tabs">${tab('an','OCs',os.length)}${tab('aus','Canon & AUs',ss.length)}${tab('tl','Timeline',ev.length)}</nav>`,'tabbed')+`<div class="wrap sec">${body}</div>`;
+  if(v==='aus')drawStories(id);
 }
 
 function ocPage(id){
@@ -393,7 +409,7 @@ function ocPage(id){
 
 function storyPage(id){
   const s=story(id),f=fandom(s.fandomId)||{},chs=s.chapters||[],g=(s.gallery||[]).filter(x=>okImg(x.src));
-  $('#main').innerHTML=hero(f.color,`<a class="back" href="#aus-${esc(s.fandomId)}">← ${esc(f.name||'All')} stories</a><div style="margin-top:6px"><span class="badge">${s.kind==='canon'?'Canon':'AU'}</span></div><h1>${esc(s.title)}</h1>${s.summary?`<div class="rich" style="max-width:62ch;margin-top:8px;font-weight:500">${rich(s.summary)}</div>`:''}${(s.ocIds||[]).length?`<div class="chips">${s.ocIds.map(oc).filter(Boolean).map(o=>`<a href="#oc-${esc(o.id)}" style="font-size:13px;padding:3px 10px;border-radius:99px;background:rgb(255 255 255/.5);font-weight:700;text-decoration:none">${esc(o.name)}</a>`).join('')}</div>`:''}<div class="row">${chs.length?`<a class="btn light" href="#c-${esc(chs[0].id)}">Start reading</a>`:''}${key?'<button class="btn edit sm" data-act="editS">✎ Edit story</button>':''}</div>`)+
+  $('#main').innerHTML=hero(f.color,`<a class="back" href="#aus-${esc(s.fandomId)}">← ${esc(f.name||'All')} stories</a><div style="margin-top:6px"><span class="badge">${s.kind==='canon'?'Canon':'AU'}</span></div><h1>${esc(s.title)}</h1>${s.summary?`<div class="rich" style="max-width:62ch;margin-top:8px;font-weight:500">${rich(s.summary)}</div>`:''}${(s.ocIds||[]).length?`<div class="chips">${s.ocIds.map(oc).filter(Boolean).map(o=>`<a href="#oc-${esc(o.id)}" style="font-size:13px;padding:3px 10px;border-radius:99px;background:rgb(255 255 255/.5);font-weight:700;text-decoration:none">${esc(o.name)}</a>`).join('')}</div>`:''}<div class="row">${chs.length?`<a class="btn light" href="#c-${esc(chs[0].id)}">Start reading</a>`:''}<button class="btn light" data-share="${esc(s.id)}">↗ Share</button>${key?'<button class="btn edit sm" data-act="editS">✎ Edit story</button>':''}</div>`)+
   `<div class="wrap sec"><h2>Chapters</h2>${chs.length?`<ol class="chs">${chs.map((c,i)=>`<li><a href="#c-${esc(c.id)}"><b>${i+1}</b><span>${esc(c.title||'Chapter '+(i+1))}${(c.images||[]).length?`<small>${c.images.length} comic page${c.images.length===1?'':'s'}</small>`:''}</span></a></li>`).join('')}</ol>`:'<p class="mut">No chapters yet.</p>'}${key?'<div class="tools" style="margin-top:12px"><button class="btn" data-act="addCh">+ Add chapter</button></div>':''}</div>
   <div class="wrap sec"><h2>Gallery</h2>${g.length?`<div class="gal">${g.map((x,i)=>`<button data-gimg="${i}" aria-label="Open image ${i+1}"><img src="${esc(thumb(x.src))}" alt="${esc(x.caption||'')}" loading="lazy"></button>`).join('')}</div>`:'<p class="mut">No images yet.</p>'}${key?`<div class="tools" style="margin-top:12px"><label class="upl">+ Add images<input type="file" id="galUp" accept="image/*" multiple hidden></label></div><p class="msg" id="fmsg" role="status"></p>`:''}</div>`;
 }
@@ -594,7 +610,7 @@ document.addEventListener('change',async e=>{
   }
 });
 
-document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;homePage()}if(e.target.id==='cText')S.cdraft=e.target.value});
+document.addEventListener('input',e=>{if(e.target.id==='sq'){S.sq=e.target.value;drawStories(S.r.id)}if(e.target.id==='q'){S.q=e.target.value;homePage()}if(e.target.id==='cText')S.cdraft=e.target.value});
 
 document.addEventListener('click',async e=>{
   if(e.target.id==='sheet'){close();return}
@@ -606,6 +622,13 @@ document.addEventListener('click',async e=>{
   if(d.zoom){if(okImg(d.zoom))sheet(`<img src="${esc(d.zoom)}" alt="${esc(d.cap||'')}"><p>${esc(d.cap||'')}</p><div class="row"><button class="btn ghost" data-close>Close</button></div>`);return}
   if(d.gimg!==undefined){viewImg(+d.gimg);return}
   if(d.editev){editEv(d.editev);return}
+  if(d.share){const s=story(d.share);if(!s)return;const url=location.origin+'/#s-'+s.id,label=b.textContent;
+    try{if(navigator.share){await navigator.share({title:s.title+' · Bow Sisters Archive',text:plain(s.summary).slice(0,140),url});return}}catch(err){if(err&&err.name==='AbortError')return}
+    try{await navigator.clipboard.writeText(url);b.textContent='Link copied';setTimeout(()=>{b.textContent=label},2500)}
+    catch{sheet(`<div style="background:var(--bg);padding:18px;border-radius:16px"><p style="margin:0 0 8px;font-weight:700">Copy this link</p><input readonly value="${esc(url)}" style="width:100%;min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:16px" onfocus="this.select()"><div class="row"><button class="btn ghost" data-close>Close</button></div></div>`)}
+    return}
+  if(d.mv){const s0=story(d.mv);if(!s0)return;const next=clone(A),list=next.stories.filter(x=>x.fandomId===s0.fandomId&&(x.kind==='canon')===(s0.kind==='canon')).sort(sOrd),i=list.findIndex(x=>x.id===s0.id),j=i+(+d.d);if(j<0||j>=list.length)return;[list[i],list[j]]=[list[j],list[i]];list.forEach((x,k)=>{x.order=k});
+    document.querySelectorAll('[data-mv]').forEach(x=>x.disabled=true);if(await saveAll(next,'Order saved'))drawStories(s0.fandomId);else drawStories(s0.fandomId);return}
   if(d.rmrel!==undefined){readOC();S.draft.rels.splice(+d.rmrel,1);drawOC();return}
   if(d.rmpg!==undefined){readCh();S.draft.images.splice(+d.rmpg,1);drawCh();return}
   if(d.pgl!==undefined){const i=+d.pgl;if(i>0){readCh();const a=S.draft.images;[a[i-1],a[i]]=[a[i],a[i-1]];drawCh()}return}
