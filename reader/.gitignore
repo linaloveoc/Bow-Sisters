@@ -1,2 +1,4 @@
 node_modules
 .vercel
+public/art/
+public/content/classic.json
