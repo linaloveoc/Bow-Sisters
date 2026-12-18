@@ -49,7 +49,28 @@ function clean(node) {
   });
 }
 
+// Images sent by the Claude archive arrive as base64 text in media-in/<id>.b64 (the GitHub connector carries text only).
+// Turn each into public/content/media/<id>.jpg and its thumbnail, the same as the images copied in earlier syncs.
+async function archiveImages() {
+  const IN = path.resolve(import.meta.dirname, 'media-in'), MEDIA = path.join(OUT, 'content', 'media');
+  if (!existsSync(IN)) return;
+  await mkdir(path.join(MEDIA, 'thumb'), { recursive: true });
+  let n = 0;
+  for (const f of await readdir(IN)) {
+    const m = f.match(/^([a-f0-9]{32})\.b64$/); if (!m) continue;
+    try {
+      const buf = Buffer.from((await readFile(path.join(IN, f), 'utf8')).replace(/\s+/g, ''), 'base64');
+      const img = sharp(buf, { failOn: 'none' }).rotate();
+      await img.clone().resize(1600, 1600, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 82, progressive: true }).toFile(path.join(MEDIA, m[1] + '.jpg'));
+      await img.clone().resize(520, 520, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 78, progressive: true }).toFile(path.join(MEDIA, 'thumb', m[1] + '.jpg'));
+      n++;
+    } catch (err) { console.warn('Skipped archive image', f, err.message); }
+  }
+  console.log(`Archive images: ${n}`);
+}
+
 async function main() {
+  await archiveImages();
   const images = await findImages();
   await makeImages(images);
   const used = new Set();

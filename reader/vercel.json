@@ -38,5 +38,6 @@
     "api/archive.js": {
       "includeFiles": "public/content/archive.json"
     }
-  }
+  },
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)media-in'"
 }
