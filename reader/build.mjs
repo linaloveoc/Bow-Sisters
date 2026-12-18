@@ -49,40 +49,40 @@ function clean(node) {
   });
 }
 
-// Images sent by the Claude archive arrive as base64 text in media-in/<id>.b64 (the GitHub connector carries text only).
-// Turn each into public/content/media/<id>.jpg and its thumbnail, the same as the images copied in earlier syncs.
+// The Claude archive sends its content through the GitHub connector as attached files, which GitHub stores as base64 text:
+//   archive-in/archive.txt   base64 of {seed, data}: the whole archive, joined into public/content/archive.json
+//   media-in/<seed>.txt      base64 of {<imageId>: <base64 JPEG>, ...}: pictures new in that update (kept, one file per update)
+const unb64 = async f => Buffer.from((await readFile(f, 'utf8')).replace(/\s+/g, ''), 'base64').toString('utf8');
+
+async function archiveText() {
+  const F = path.resolve(import.meta.dirname, 'archive-in', 'archive.txt');
+  if (!existsSync(F)) return;
+  try {
+    const { seed, data } = JSON.parse(await unb64(F));
+    if (!data || !Array.isArray(data.fandoms) || !Array.isArray(data.ocs) || !Array.isArray(data.events) || !Array.isArray(data.stories)) throw new Error('incomplete archive');
+    await writeFile(path.join(OUT, 'content', 'archive.json'), JSON.stringify({ seed: String(seed), rev: 0, ...data }));
+    console.log(`Archive from the Claude archive: ${data.stories.length} stories, ${data.ocs.length} OCs (seed ${seed})`);
+  } catch (err) { console.warn('Kept the previous archive.json:', err.message); }
+}
+
 async function archiveImages() {
   const IN = path.resolve(import.meta.dirname, 'media-in'), MEDIA = path.join(OUT, 'content', 'media');
   if (!existsSync(IN)) return;
   await mkdir(path.join(MEDIA, 'thumb'), { recursive: true });
   let n = 0;
-  for (const f of await readdir(IN)) {
-    const m = f.match(/^([a-f0-9]{32})\.b64$/); if (!m) continue;
-    try {
-      const buf = Buffer.from((await readFile(path.join(IN, f), 'utf8')).replace(/\s+/g, ''), 'base64');
-      const img = sharp(buf, { failOn: 'none' }).rotate();
-      await img.clone().resize(1600, 1600, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 82, progressive: true }).toFile(path.join(MEDIA, m[1] + '.jpg'));
-      await img.clone().resize(520, 520, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 78, progressive: true }).toFile(path.join(MEDIA, 'thumb', m[1] + '.jpg'));
-      n++;
-    } catch (err) { console.warn('Skipped archive image', f, err.message); }
+  for (const f of (await readdir(IN)).filter(f => f.endsWith('.txt')).sort()) {
+    let pics; try { pics = JSON.parse(await unb64(path.join(IN, f))); } catch (err) { console.warn('Skipped picture file', f, err.message); continue; }
+    for (const [id, b64] of Object.entries(pics)) {
+      if (!/^[a-f0-9]{32}$/.test(id)) continue;
+      try {
+        const img = sharp(Buffer.from(b64, 'base64'), { failOn: 'none' }).rotate();
+        await img.clone().resize(1600, 1600, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 82, progressive: true }).toFile(path.join(MEDIA, id + '.jpg'));
+        await img.clone().resize(520, 520, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 78, progressive: true }).toFile(path.join(MEDIA, 'thumb', id + '.jpg'));
+        n++;
+      } catch (err) { console.warn('Skipped picture', id, err.message); }
+    }
   }
-  console.log(`Archive images: ${n}`);
-}
-
-// The archive's text arrives in parts (archive-in/part-000.txt, ...) with a manifest naming the seed and part count.
-// Join them into public/content/archive.json. If anything is missing or broken, keep the last good copy.
-async function archiveText() {
-  const IN = path.resolve(import.meta.dirname, 'archive-in'), M = path.join(IN, 'manifest.json');
-  if (!existsSync(M)) return;
-  try {
-    const m = JSON.parse(await readFile(M, 'utf8'));
-    let text = '';
-    for (let i = 0; i < m.parts; i++) text += await readFile(path.join(IN, `part-${String(i).padStart(3, '0')}.txt`), 'utf8');
-    const data = JSON.parse(text);
-    if (!Array.isArray(data.fandoms) || !Array.isArray(data.ocs) || !Array.isArray(data.events) || !Array.isArray(data.stories)) throw new Error('incomplete archive');
-    await writeFile(path.join(OUT, 'content', 'archive.json'), JSON.stringify({ seed: String(m.seed), rev: 0, ...data }));
-    console.log(`Archive from the Claude archive: ${data.stories.length} stories, ${data.ocs.length} OCs (seed ${m.seed})`);
-  } catch (err) { console.warn('Kept the previous archive.json:', err.message); }
+  console.log(`Archive pictures: ${n}`);
 }
 
 async function main() {
