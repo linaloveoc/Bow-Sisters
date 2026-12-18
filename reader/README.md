@@ -10,6 +10,7 @@ Every deploy runs `build.mjs`, which reads the original page in the folder above
 
 ## Other parts
 - `public/index.html`: the site (story list, chapters, comics, reactions and comments)
+- `public/content/archive.json` and `public/content/oc/`: anime, OC profiles and art, and the timeline, copied from the Claude archive
 - `public/content/stories.json`: stories shared from the archive
 - `api/talk.js`: comments and reactions, saved in Vercel Blob
 
