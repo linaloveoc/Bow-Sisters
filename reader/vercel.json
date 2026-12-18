@@ -39,5 +39,5 @@
       "includeFiles": "public/content/archive.json"
     }
   },
-  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)media-in'"
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)media-in' ':(exclude,glob)archive-in/part-*.txt'"
 }

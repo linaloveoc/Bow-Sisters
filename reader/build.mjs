@@ -69,7 +69,24 @@ async function archiveImages() {
   console.log(`Archive images: ${n}`);
 }
 
+// The archive's text arrives in parts (archive-in/part-000.txt, ...) with a manifest naming the seed and part count.
+// Join them into public/content/archive.json. If anything is missing or broken, keep the last good copy.
+async function archiveText() {
+  const IN = path.resolve(import.meta.dirname, 'archive-in'), M = path.join(IN, 'manifest.json');
+  if (!existsSync(M)) return;
+  try {
+    const m = JSON.parse(await readFile(M, 'utf8'));
+    let text = '';
+    for (let i = 0; i < m.parts; i++) text += await readFile(path.join(IN, `part-${String(i).padStart(3, '0')}.txt`), 'utf8');
+    const data = JSON.parse(text);
+    if (!Array.isArray(data.fandoms) || !Array.isArray(data.ocs) || !Array.isArray(data.events) || !Array.isArray(data.stories)) throw new Error('incomplete archive');
+    await writeFile(path.join(OUT, 'content', 'archive.json'), JSON.stringify({ seed: String(m.seed), rev: 0, ...data }));
+    console.log(`Archive from the Claude archive: ${data.stories.length} stories, ${data.ocs.length} OCs (seed ${m.seed})`);
+  } catch (err) { console.warn('Kept the previous archive.json:', err.message); }
+}
+
 async function main() {
+  await archiveText();
   await archiveImages();
   const images = await findImages();
   await makeImages(images);
