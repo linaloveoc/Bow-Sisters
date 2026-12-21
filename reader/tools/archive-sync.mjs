@@ -55,7 +55,7 @@ function siteData(X){
   const used=new Set(),img=id=>{if(!id)return null;used.add(id);return media(id)};
   const nz=h=>h&&h.replace(/<[^>]+>/g,'').trim()?h:'';
   const tags=t=>Array.isArray(t)?t.map(s=>String(s).trim()).filter(Boolean):String(t||'').split(',').map(s=>s.trim()).filter(Boolean);
-  const fandoms=X.fandoms.map(f=>({id:f.id,name:f.name||'',color:col(f.color)}));
+  const fandoms=X.fandoms.map(f=>({id:f.id,name:f.name||'',color:col(f.color),photos:(f.photos||[]).filter(x=>x&&x.id).map(x=>({src:img(x.id),caption:x.caption||''}))}));
   const ocs=X.ocs.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'')).map(o=>{
     const fields={};for(const k of ['appearance','personality','backstory','abilities','notes']){const h=nz(rich(o,k));if(h)fields[k]=h}
     return {id:o.id,name:o.name||'',fandomId:o.fandomId||'',aliases:o.aliases||'',role:o.role||'',age:o.age||'',species:o.species||'',tags:tags(o.tags),instagram:o.instagram||'',art:img(o.imageId),fields,rels:(o.rels||[]).filter(r=>r&&r.id).map(r=>({id:r.id,label:r.label||''}))};

@@ -375,7 +375,7 @@ function draw(){
   if(v==='s'&&story(id))return storyPage(id);
   if(v==='arc'&&arcFind(id))return arcPage(id);
   if(v==='c'&&chapter(id))return chapterPage(id);
-  if((v==='an'||v==='aus'||v==='tl'||v==='ns')&&fandom(id))return animePage(v,id);
+  if((v==='an'||v==='aus'||v==='tl'||v==='ns'||v==='gal')&&fandom(id))return animePage(v,id);
   if(v==='oc'&&oc(id))return ocPage(id);
   if(v==='guide')return guidePage();
   if(v==='author')return authorPage();
@@ -402,6 +402,23 @@ function homePage(){
   $('#res').innerHTML=body;
 }
 
+function galItems(f){
+  const it=(src,caption)=>({src,caption:caption||''}),ok=x=>okImg(x.src);
+  return {ph:(f.photos||[]).filter(ok),ocs:A.ocs.filter(o=>o.fandomId===f.id&&okImg(o.art)).sort(byName).map(o=>it(o.art,o.name)),
+    sts:storiesOf(f.id).filter(s=>!s.nsfw).map(s=>({title:s.title,items:[...(s.gallery||[]).map(x=>it(x.src,x.caption)),...(s.chapters||[]).filter(c=>kindOf(c)==='image').flatMap(c=>(c.images||[]).map(x=>it(x,c.title)))].filter(ok)})).filter(x=>x.items.length)};
+}
+const galN=f=>{const g=galItems(f);return g.ph.length+g.ocs.length+g.sts.reduce((n,x)=>n+x.items.length,0)};
+function galBody(f){
+  const g=galItems(f),fig=(x,i)=>`<figure><img src="${esc(thumb(x.src))}" ${i===undefined?`data-full="${esc(x.src)}"`:`data-ph="${i}"`} alt="${esc(x.caption)}" loading="lazy">${x.caption?`<figcaption>${esc(x.caption)}</figcaption>`:''}</figure>`;
+  const sec=(t,l,ph)=>`<h2 style="margin-top:26px">${esc(t)} <span class="mut" style="font-size:16px;font-style:normal">${l.length}</span></h2><div class="xgal">${l.map((x,i)=>fig(x,ph?i:undefined)).join('')}</div>`;
+  const up=key?'<div class="tools"><label class="upl">+ Add photos<input type="file" id="fpUp" accept="image/*" multiple hidden></label></div><p class="msg" id="fmsg" role="status"></p>':'';
+  return up+(g.ph.length?sec('Photos',g.ph,!!key):'')+(g.ocs.length?sec('Characters',g.ocs):'')+g.sts.map(s=>sec(s.title,s.items)).join('')||'<p class="empty">No images here yet.</p>';
+}
+function viewPhoto(i){
+  const x=(fandom(S.r.id).photos||[]).filter(p=>okImg(p.src))[i];if(!x)return;S.kind='photo';S.draft={src:x.src};
+  sheet(`<img src="${esc(x.src)}" alt="${esc(x.caption||'')}"><form id="phForm"><label style="color:#fff">Caption<input id="ph_cap" value="${esc(x.caption||'')}"></label><div class="row"><button class="btn" type="submit">Save caption</button><button type="button" class="btn danger" data-act="delPh">Remove</button><button type="button" class="btn ghost" data-close>Close</button></div><p class="msg" id="fmsg" role="status"></p></form>`);
+}
+
 function animePage(v,id){
   const f=fandom(id),c=col(f.color);
   const os=A.ocs.filter(o=>o.fandomId===id).sort(byName),ss=storiesOf(id),ev=A.events.filter(e=>e.fandomId===id).sort(byOrder);
@@ -409,10 +426,12 @@ function animePage(v,id){
   let body='';
   if(v==='an')body=`<div class="grid">${key?'<button class="card new" data-act="addOC"><em>+</em>New OC</button>':''}${os.map(ocCard).join('')}</div>${!os.length&&!key?'<p class="empty">No OCs here yet.</p>':''}`;
   if(v==='aus'||(v==='ns'&&(adult||key)))body=`<div class="tools"><input id="sq" type="search" placeholder="Search canon & AUs…" aria-label="Search canon and AUs" value="${esc(S.sq||'')}">${key?'<button class="btn" data-act="addS">+ New story or AU</button>':''}</div>${key?'<p class="mut" style="margin:-6px 0 14px;font-size:14px">Use ↑ ↓ to change the order. Clear the search to reorder.</p><p class="msg" id="fmsg" role="status" style="margin-top:-8px"></p>':''}<div id="slist"></div>`;
+  if(v==='gal')body=galBody(f);
   if(v==='tl')body=`${key?'<div class="tools"><button class="btn" data-act="addEv">+ Lore event</button></div>':''}${ev.length?`<ol class="tl">${ev.map(e=>`<li style="--c:${c}"><div class="ev"><small>${esc(e.when||'')}</small><strong>${esc(e.title)}</strong>${e.text?`<div class="rich">${rich(e.text)}</div>`:''}${(e.ocIds||[]).length?`<div class="schips">${e.ocIds.map(oc).filter(Boolean).map(o=>`<a href="#oc-${esc(o.id)}">${esc(o.name)}</a>`).join('')}</div>`:''}${key?`<div class="tools"><button class="btn ghost sm" data-editev="${esc(e.id)}">✎ Edit</button></div>`:''}</div></li>`).join('')}</ol>`:'<p class="empty">No lore events yet.</p>'}`;
-  $('#main').innerHTML=hero(f.color,`<a class="back" href="#home">← All anime</a><h1>${esc(f.name)}</h1>${key?`<div class="tools"><button class="btn edit sm" data-act="editF">✎ Edit anime</button></div>`:''}<nav class="tabs">${tab('an','OCs',os.length)}${tab('aus','Canon & AUs',ss.filter(x=>!x.nsfw).length)}${tab('ns','NSFW 18+',ss.filter(x=>x.nsfw).length)}${tab('tl','Timeline',ev.length)}</nav>`,'tabbed')+`<div class="wrap sec">${body}</div>`;
+  $('#main').innerHTML=hero(f.color,`<a class="back" href="#home">← All anime</a><h1>${esc(f.name)}</h1>${key?`<div class="tools"><button class="btn edit sm" data-act="editF">✎ Edit anime</button></div>`:''}<nav class="tabs">${tab('an','OCs',os.length)}${tab('aus','Canon & AUs',ss.filter(x=>!x.nsfw).length)}${tab('ns','NSFW 18+',ss.filter(x=>x.nsfw).length)}${tab('tl','Timeline',ev.length)}${tab('gal','Gallery',galN(f))}</nav>`,'tabbed')+`<div class="wrap sec">${body}</div>`;
   if(v==='ns'&&!(adult||key)){const n=ss.filter(x=>x.nsfw).length;$('#main .sec').innerHTML=!n?'<p class="empty">No NSFW stories here yet.</p>':`<div class="lock"><strong>${n} stor${n===1?'y':'ies'} for adults only</strong><p>Confirm you’re 18 or older to see this section, its chapters and its images.</p><button class="btn" data-act="age">Verify my age</button></div>`}
   else if(v==='aus'||v==='ns')drawStories(id,v);
+  const cur=$('.tabs [aria-current]');if(cur){const n=cur.parentElement;n.scrollLeft=cur.offsetLeft-n.offsetLeft-(n.clientWidth-cur.offsetWidth)/2}
 }
 
 function ocPage(id){
@@ -651,11 +670,12 @@ document.addEventListener('submit',async e=>{
     return;
   }
   const next=clone(A);
-  if(t.id==='fForm'){const name=$('#a_name').value.trim();if(!name)return;const color=(document.querySelector('[name=col]:checked')||{}).value||COLORS[0];const id=d.id||uid();const i=next.fandoms.findIndex(x=>x.id===id),v={id,name,color};i<0?next.fandoms.push(v):next.fandoms[i]=v;if(await saveAll(next)){close();go('an-'+id)}}
+  if(t.id==='fForm'){const name=$('#a_name').value.trim();if(!name)return;const color=(document.querySelector('[name=col]:checked')||{}).value||COLORS[0];const id=d.id||uid();const i=next.fandoms.findIndex(x=>x.id===id),v={...d,id,name,color};i<0?next.fandoms.push(v):next.fandoms[i]=v;if(await saveAll(next)){close();go('an-'+id)}}
   if(t.id==='ocForm'){readOC();if(!d.name)return;const id=d.id||uid();d.rels=d.rels.filter(r=>r.id);const v={...d,id},i=next.ocs.findIndex(x=>x.id===id);i<0?next.ocs.push(v):next.ocs[i]=v;if(await saveAll(next)){close();go('oc-'+id)}}
   if(t.id==='sForm'){readS();if(!d.title)return;const id=d.id||uid();const old=next.stories.find(x=>x.id===id);const v={...d,id,chapters:old?old.chapters:[],gallery:old?old.gallery:[]};const i=next.stories.findIndex(x=>x.id===id);i<0?next.stories.push(v):next.stories[i]=v;if(await saveAll(next)){close();go('s-'+id)}}
   if(t.id==='chForm'){readCh();const s=next.stories.find(x=>x.id===d.sid);if(!s)return;const id=d.id||uid();const v={id,arcId:d.arcId||'',kind:d.kind,title:d.title,body:d.body,images:d.images};s.chapters=(s.chapters||[]).filter(c=>c.id!==id);const g=groupOf(s,v),at=g[d.pos];s.chapters.splice(at?s.chapters.indexOf(at):g.length?s.chapters.indexOf(g[g.length-1])+1:s.chapters.length,0,v);if(await saveAll(next)){close();go('c-'+id)}}
   if(t.id==='arcForm'){const s=next.stories.find(x=>x.id===d.sid),title=$('#r_title').value.trim();if(!s||!title)return;const id=d.id||uid(),v={id,title,summary:$('#r_sum').value.trim()};s.arcs=s.arcs||[];const i=s.arcs.findIndex(x=>x.id===id);i<0?s.arcs.push(v):s.arcs[i]=v;if(await saveAll(next)){close();go('arc-'+id)}}
+  if(t.id==='phForm'){const x=(next.fandoms.find(f=>f.id===S.r.id).photos||[]).find(p=>p.src===d.src);if(!x)return;x.caption=$('#ph_cap').value.trim();if(await saveAll(next)){close();draw()}}
   if(t.id==='evForm'){readEv();if(!d.title)return;const id=d.id||uid();const v={...d,id},i=next.events.findIndex(x=>x.id===id);i<0?next.events.push(v):next.events[i]=v;if(await saveAll(next)){close();go('tl-'+d.fandomId)}}
   if(t.id==='imgForm'){const s=next.stories.find(x=>x.id===S.r.id),g=s.gallery.filter(x=>okImg(x.src));g[d.i].caption=$('#i_cap').value.trim();if(await saveAll(next)){close();draw()}}
 });
@@ -672,6 +692,11 @@ document.addEventListener('change',async e=>{
     catch(err){say('Upload failed: '+err.message)}
   }
   if(t.id==='pgUp'&&t.files.length){readCh();const fs=[...t.files];for(let i=0;i<fs.length;i++){say(`Uploading page ${i+1} of ${fs.length}…`);try{S.draft.images.push(await upload(fs[i]))}catch(err){say('Upload failed: '+err.message)}}drawCh();say('Pages added. Tap Save.')}
+  if(t.id==='fpUp'&&t.files.length){
+    const fs=[...t.files],next=clone(A),f=next.fandoms.find(x=>x.id===S.r.id);f.photos=f.photos||[];
+    for(let i=0;i<fs.length;i++){say(`Uploading ${i+1} of ${fs.length}…`);try{f.photos.push({src:await upload(fs[i]),caption:''})}catch(err){say('Upload failed: '+err.message)}}
+    if(await saveAll(next,'Photos added'))draw();
+  }
   if(t.id==='galUp'&&t.files.length){
     const fs=[...t.files],next=clone(A),s=next.stories.find(x=>x.id===S.r.id);s.gallery=s.gallery||[];
     for(let i=0;i<fs.length;i++){say(`Uploading ${i+1} of ${fs.length}…`);try{s.gallery.push({src:await upload(fs[i]),caption:''})}catch(err){say('Upload failed: '+err.message)}}
@@ -683,7 +708,8 @@ document.addEventListener('input',e=>{if(e.target.id==='sq'){S.sq=e.target.value
 
 document.addEventListener('click',async e=>{
   if(e.target.id==='sheet'){close();return}
-  const z=e.target.closest('.classic img[data-full]');if(z){const cap=(z.closest('figure')?.querySelector('figcaption')?.textContent)||'';sheet(`<img src="${esc(z.dataset.full)}" alt="${esc(z.alt||'')}">${cap?`<p>${esc(cap)}</p>`:''}<div class="row"><button class="btn ghost" data-close>Close</button></div>`);return}
+  const ph=e.target.closest('[data-ph]');if(ph&&key){viewPhoto(+ph.dataset.ph);return}
+  const z=e.target.closest('.classic img[data-full],.xgal img[data-full]');if(z){const cap=(z.closest('figure')?.querySelector('figcaption')?.textContent)||'';sheet(`<img src="${esc(z.dataset.full)}" alt="${esc(z.alt||'')}">${cap?`<p>${esc(cap)}</p>`:''}<div class="row"><button class="btn ghost" data-close>Close</button></div>`);return}
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if('close' in d){close();return}
   if(d.fmt){try{document.execCommand('styleWithCSS',false,false)}catch{}document.execCommand(d.fmt);return}
@@ -723,6 +749,7 @@ document.addEventListener('click',async e=>{
     case 'addS':editS(null);break;
     case 'editS':editS(id);break;
     case 'addCh':{const h=S.r.v==='arc'?arcFind(id):null;h?editCh(null,h.s.id,id,(document.querySelector('[data-arctab][aria-current]')||{dataset:{}}).dataset.arctab):editCh(null,id);break}
+    case 'delPh':if(twoStep(b,'p'+x.src)){next=clone(A);const f=next.fandoms.find(f=>f.id===id);f.photos=f.photos.filter(p=>p.src!==x.src);if(await saveAll(next,'Deleted')){close();draw()}}break;
     case 'addArc':editArc(null,id);break;
     case 'editArc':editArc(id);break;
     case 'delArc':if(twoStep(b,'r'+x.id)){next=clone(A);const s=next.stories.find(s=>s.id===x.sid);s.arcs=s.arcs.filter(r=>r.id!==x.id);if(await saveAll(next,'Deleted')){close();go('s-'+x.sid)}}break;
@@ -749,7 +776,7 @@ document.addEventListener('paste',e=>{
 });
 
 /* ---------- routing and loading ---------- */
-const VIEWS=['arc','s','c','an','aus','tl','oc','ns'];
+const VIEWS=['gal','arc','s','c','an','aus','tl','oc','ns'];
 function route(){let h=location.hash.slice(1);if(h.startsWith('share-')){focus=h.slice(6);try{sessionStorage.setItem('bsa-focus',focus)}catch{}h='s-'+focus}const i=h.indexOf('-'),v=i<0?h:h.slice(0,i);S.jump=null;if(h==='author'||h==='guide')S.r={v:h};else if(i>0&&VIEWS.includes(v))S.r={v,id:h.slice(i+1)};else if(!h||h==='home')S.r={v:'home'};else{S.r={v:'guide'};S.jump=h}if(S.r.v!=='c')S.talk=null;close();const j=S.jump;draw();if(!j)scrollTo(0,0)}
 addEventListener('hashchange',route);
 route();
