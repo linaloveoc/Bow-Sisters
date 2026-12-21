@@ -45,6 +45,10 @@ function cleanHtml(html){
 }
 const plainHtml=t=>String(t||'').split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean).map(p=>`<p>${esc(p).replace(/\n/g,'<br>')}</p>`).join('');
 const rich=(o,k)=>o[k+'Html']!=null?cleanHtml(o[k+'Html']):plainHtml(o[k]);
+const wc=t=>(String(t||'').trim().match(/\S+/g)||[]).length;
+const KINDS=['text','comic','image'];
+const kindOf=c=>KINDS.includes(c.kind)?c.kind:(wc(c.body)>300?'text':c.pageType==='image'?'image':(c.images||[]).length?'comic':'text');
+const arcsOf=a=>(a.arcs||[]).filter(r=>r&&r.id).slice().sort((x,y)=>(+x.order||0)-(+y.order||0));
 const SITE_MEDIA='/content/media/';
 const media=id=>id?SITE_MEDIA+id+'.jpg':null;
 function siteData(X){
@@ -59,9 +63,12 @@ function siteData(X){
   const events=X.events.slice().sort(byOrder).map(e=>({id:e.id,fandomId:e.fandomId||'',title:e.title||'',when:e.when||'',order:+e.order||0,text:rich(e,'text'),ocIds:e.ocIds||[]}));
   const gOrd={canon:0,au:1,nsfw:2};
   const stories=X.aus.slice().sort((a,b)=>(gOrd[grp(a)]-gOrd[grp(b)])||aOrd(a,b)).map(a=>{
+    const arcs=arcsOf(a),pos=c=>{const i=arcs.findIndex(r=>r.id===c.arcId);return i<0?arcs.length:i};
+    const inStory=(x,y)=>pos(x)-pos(y)||KINDS.indexOf(kindOf(x))-KINDS.indexOf(kindOf(y))||byOrder(x,y);
     const s={id:a.id,nsfw:!!a.nsfw,title:a.title||'',kind:a.kind==='canon'?'canon':'au',fandomId:a.fandomId||'',summary:rich(a,'summary'),ocIds:a.ocIds||[],cover:img(a.imageId),
       gallery:(a.gallery||[]).filter(x=>x&&x.id).map(x=>({src:img(x.id),caption:x.caption||''})),
-      chapters:X.chapters.filter(c=>c.auId===a.id).sort(byOrder).map(c=>({id:c.id,title:c.title||'',body:rich(c,'body'),images:(c.images||[]).filter(Boolean).map(img)}))};
+      arcs:arcs.map(r=>({id:r.id,title:r.title||'',summary:r.summary||''})),
+      chapters:X.chapters.filter(c=>c.auId===a.id).sort(inStory).map(c=>({id:c.id,arcId:pos(c)<arcs.length?c.arcId:'',kind:kindOf(c),title:c.title||'',body:rich(c,'body'),images:(c.images||[]).filter(Boolean).map(img)}))};
     if(a.order!=null&&a.order!=='')s.order=+a.order||0;
     return s;
   });
