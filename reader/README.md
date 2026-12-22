@@ -13,4 +13,5 @@ Public reading site for the Bow Sisters Archive. It lives in this folder so the 
 - **Character guide**: edited in the Claude archive and copied in each sync (`guide` in `archive.json`). Until the first sync with a guide, `build.mjs` builds it from the original Bow-Sisters page (`../index.html`) instead.
 
 ## Other parts
+- **Reading styles**: opening a chapter asks how to read it (Original, Storybook, Swipe pages or Scroll) and the same choices stay at the top of every chapter, with fonts and text size. Colours follow the anime's name (`rdTheme` in `public/index.html`): red for MHA, teal for KNY, dark for anything else. Choices and page marks stay in the reader's browser.
 - `api/talk.js`: comments and reactions, saved in Vercel Blob.

@@ -6,7 +6,7 @@
 <title>BowSistersArchive</title>
 <meta name="description" content="An archive of original characters across My Hero Academia and Demon Slayer: OC profiles, relationships, lore timelines, canon stories and AUs, comics and art. Read each chapter, react and leave a comment.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,700&family=M+PLUS+Rounded+1c:wght@400;500;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,700;1,7..72,400;1,7..72,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,700&family=M+PLUS+Rounded+1c:wght@400;500;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,700;1,7..72,400;1,7..72,700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Shippori+Mincho:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0e0b12;--ink:#f3eef6;--mut:#b3a8bf;--card:#1a1520;--line:#33293d;--red:#d61f3c;--teal:#4fb8c6;--deep:#15101b}
 *{box-sizing:border-box;min-width:0}
@@ -78,10 +78,56 @@ main{padding-bottom:48px}
 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .gal button{aspect-ratio:1;padding:0;border:0;border-radius:12px;overflow:hidden;cursor:pointer;background:var(--line)}
 .gal img{width:100%;height:100%;object-fit:cover;display:block}
-.read{max-width:68ch;margin:0 auto;padding-top:28px;font:18px/1.8 Literata,Georgia,serif}
+.read{max-width:68ch;margin:0 auto;padding-top:28px;font:var(--fs,18px)/1.8 var(--rf,Literata,Georgia,serif)}
 .read .rich p{margin:0 0 1.1em}
 .cpage{display:block;width:100%;height:auto;border-radius:6px;margin:0 0 12px;background:var(--card)}
 .pager{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;max-width:68ch;margin:28px auto 0;border-top:1px solid var(--line);padding-top:18px}
+/* ---------- reading styles: original, storybook, swipe pages, scroll ---------- */
+.rd-velvet{--stage:#45091a;--stage2:#6d1028;--paper:#fff3f0;--pink:#35101a;--acc:#b3122f;--cov:#a3142c;--cov2:#7a0c1f;--foil:#ffe3dc}
+.rd-silk{--stage:#0f3843;--stage2:#1d5a68;--paper:#ecf7f8;--pink:#12303a;--acc:#1c6d7c;--cov:#27808f;--cov2:#185a68;--foil:#e6fbff}
+.rd-night{--stage:#15101b;--stage2:#2b2137;--paper:#1f1927;--pink:#f3eef6;--acc:#ff8d9b;--cov:#2a2036;--cov2:#17111f;--foil:#f3eef6}
+.rd-bar{display:flex;flex-wrap:wrap;gap:8px;padding-top:16px;padding-bottom:16px}
+.rd-bar button,.rd-nav button,.rd-opts button{min-height:46px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-weight:700;cursor:pointer}
+.rd-bar button{flex:1 1 auto}
+.rd-bar button[aria-pressed=true],.rd-opts button[aria-pressed=true]{border-color:var(--teal);background:#1d3b42}
+#rdStage{position:relative;height:min(680px,calc(100vh - 190px));height:min(680px,calc(100svh - 190px));min-height:440px;background:radial-gradient(ellipse at 50% 40%,var(--stage2),var(--stage) 75%);overflow:hidden;display:grid;place-items:center;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+.rd-bk{position:relative;perspective:2200px;transition:transform .7s}
+.rd-sd{position:absolute;top:0;height:100%;background:var(--paper);color:var(--pink);overflow:hidden}
+.rd-sd.l{border-radius:8px 0 0 8px;box-shadow:inset -26px 0 30px -22px rgb(0 0 0/.4),-4px 6px 18px rgb(0 0 0/.35)}
+.rd-sd.r{border-radius:0 8px 8px 0;box-shadow:inset 26px 0 30px -22px rgb(0 0 0/.4),4px 6px 18px rgb(0 0 0/.35)}
+.rd-sd.no{visibility:hidden}
+.rd-fl{position:absolute;top:0;height:100%;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transform-origin:left center;transition:transform .75s cubic-bezier(.4,.1,.3,1);z-index:3}
+.rd-fl .rd-sd{left:0;width:100%;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.rd-fl .rd-back{transform:rotateY(180deg)}
+.rd-pg{position:absolute;inset:0;padding:30px 26px 40px;font:calc(var(--fs,18px) - 1px)/1.6 var(--rf,Literata,Georgia,serif);overflow-wrap:anywhere}
+.rd-pg p{margin:0 0 .75em}.rd-pg h2{font-size:1.5em;color:var(--acc);margin:0 0 .7em}
+.rd-n{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:14px;color:var(--acc)}
+.rd-img{position:absolute;inset:14px 14px 38px;width:calc(100% - 28px);height:calc(100% - 52px);object-fit:contain}
+.rd-mid{display:grid;place-content:center;justify-items:center;text-align:center;gap:14px;color:var(--acc)}
+.rd-mid svg{width:150px}.rd-mid a{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:12px;background:var(--acc);color:var(--paper);font:700 16px/1.25 "M PLUS Rounded 1c",sans-serif;text-decoration:none}
+.rd-cv{position:absolute;inset:0;background:linear-gradient(110deg,var(--cov2),var(--cov) 12%,var(--cov) 70%,var(--cov2));color:var(--foil);display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:44px 32px 38px}
+.rd-cv::after{content:"";position:absolute;inset:14px;border:2px solid var(--foil);border-radius:4px;opacity:.7}
+.rd-cv h2{font-size:clamp(26px,7vw,36px);line-height:1.12}.rd-cv h2.long{font-size:clamp(21px,5.6vw,28px)}
+.rd-cv svg{width:62%;max-width:200px}.rd-cv b{font-weight:500;z-index:1}
+.rd-cv .orn{position:absolute;inset:0;width:100%;height:100%;max-width:none;opacity:.32}
+.rd-rib{position:absolute;top:-2px;right:6px;width:13px;height:58px;background:var(--acc);clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%)}
+#rdSw{display:flex;width:100%;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;background:var(--paper);touch-action:auto}
+#rdSw>div{position:relative;flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;color:var(--pink)}
+#rdSw .rd-pg{max-width:620px;margin:0 auto}
+.rd-line{position:absolute;left:0;bottom:0;height:5px;background:var(--acc)}
+.rd-nav{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding-top:12px}
+.rd-nav button:disabled{opacity:.35;cursor:default}
+.rd-nav label{text-align:center;color:var(--mut);font-size:14px}
+.rd-nav input{display:block;width:100%;height:28px;accent-color:var(--teal);margin:0}
+.rd-scroll{background:var(--paper);color:var(--pink);padding:8px 0 24px}
+.rd-scroll .cpage{background:none}
+.rd-opts{display:grid;gap:10px;margin-top:14px}
+.rd-opts .st{display:grid;grid-template-columns:58px 1fr;gap:14px;align-items:center;text-align:left;padding:10px 12px;font-weight:400}
+.rd-opts .st strong{display:block;font-size:17px}.rd-opts .st small{color:var(--mut);font-size:14px;line-height:1.35;display:block}
+.rd-opts .st svg{width:58px;height:46px;display:block}
+.rd-fonts{display:flex;flex-wrap:wrap;gap:8px}
+.rd-go{position:sticky;bottom:-28px;margin:14px -18px -28px;padding:12px 18px 20px;background:var(--bg);border-top:1px solid var(--line)}
+.rd-try{margin:12px 0 0;padding:14px 16px;border-radius:12px;background:var(--paper);color:var(--pink);font:var(--fs,18px)/1.6 var(--rf,Literata,Georgia,serif)}
 </style>
 <div id="abar" hidden><div class="wrap"><span>Author mode: edit buttons are on every page</span><button class="btn ghost sm" id="signOut2">Sign out</button></div></div>
 <main id="main"><p class="empty">Loading the archive…</p></main>
@@ -487,11 +533,138 @@ function arcPage(id){
   `<div class="wrap sec">${key?`<div class="tools">${t==='story'?'<button class="btn" data-act="addKid">+ Add story</button>':`<button class="btn" data-act="addCh">+ Add ${t==='image'?'images':KL[t][1].toLowerCase()}</button>`}</div>`:''}${body}<div class="pager" style="max-width:none">${ai>0?`<a class="btn ghost" href="#arc-${esc(arcs[ai-1].id)}">← ${esc(arcs[ai-1].title)}</a>`:'<span></span>'}${ai<arcs.length-1?`<a class="btn" href="#arc-${esc(arcs[ai+1].id)}">${esc(arcs[ai+1].title)} →</a>`:`<a class="btn ghost" href="#${esc(up)}">All stories</a>`}</div></div>`;
 }
 
+/* ---------- reading styles ----------
+   Readers pick how a chapter looks; the choice, font and size stay in their browser.
+   The colours follow the anime: Lina's velvet for MHA, Sumire's silk for KNY. */
+const RM={orig:['Original','The archive’s own dark page. Scroll down to read.'],book:['Storybook','A book with a cover that opens and pages that turn.'],pages:['Swipe pages','One clean page at a time, like a reading app.'],scroll:['Scroll','One long page in the story’s own colours.']};
+const RF={novel:['Novel','Literata,Georgia,serif'],mincho:['Mincho','"Shippori Mincho",Georgia,serif'],easy:['Easy read','"Atkinson Hyperlegible",Verdana,sans-serif']};
+const rd={mode:RM[load('bsa-read')]?load('bsa-read'):'orig',font:RF[load('bsa-font')]?load('bsa-font'):'novel',fs:Math.min(26,Math.max(14,+load('bsa-size')||18)),c:null,at:0,n:0,frac:0,busy:false,tok:0};
+const rdTheme=f=>/kny|demon slayer|kimetsu/i.test(f.name||'')?'silk':/mha|bnha|hero academia/i.test(f.name||'')?'velvet':'night';
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const rdVars=()=>{const r=document.documentElement.style;r.setProperty('--rf',RF[rd.font][1]);r.setProperty('--fs',rd.fs+'px')};rdVars();
+let marks={};try{marks=JSON.parse(load('bsa-marks')||'{}')||{}}catch{}
+const RBOW='<svg viewBox="0 0 100 62" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M46 27C33 6 8 3 6 17s24 21 40 14zM54 27C67 6 92 3 94 17s-24 21-40 14zM47 34 33 59l10-4 6-19zM53 34l14 25-10-4-6-19z"/><path d="M41 26C31 17 20 14 12 17M59 26c10-9 21-12 29-9" opacity=".6"/><circle cx="50" cy="30" r="6" fill="currentColor"/></g></svg>';
+const HEART='M0 6C-9-1-7-9-2-8-1-8 0-6 0-5 0-6 1-8 2-8 7-9 9-1 0 6z';
+const ORN={velvet:`<svg class="orn" viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true"><g fill="currentColor">${[[40,52,1.5],[260,52,1.5],[40,350,1.5],[260,350,1.5],[62,96,.9],[238,96,.9],[62,308,.9],[238,308,.9]].map(([x,y,k])=>`<path transform="translate(${x} ${y}) scale(${k})" d="${HEART}"/>`).join('')}</g></svg>`,silk:'<svg class="orn" viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="currentColor"><path d="M14 318c60-46 96 34 150-6s80-54 122-28" stroke-width="9"/><path d="M14 340c60-46 104 30 156-6s78-48 116-26" stroke-width="3"/><path d="M14 88c50 34 92-34 146-6s84 28 126-8" stroke-width="9"/><path d="M14 72c50 34 96-32 148-6s84 26 124-8" stroke-width="3"/></g></svg>',night:''};
+const RICON={orig:'<rect x="1" y="1" width="56" height="44" rx="5" fill="#0e0b12" stroke="#4a3c57"/><path d="M1 6a5 5 0 0 1 5-5h46a5 5 0 0 1 5 5v7H1z" fill="var(--cov)"/><path d="M9 21h40M9 28h36M9 35h40" stroke="#f3eef6" stroke-width="2.5"/>',book:'<path d="M29 8C21 2 10 2 3 5v35c7-3 18-3 26 3 8-6 19-6 26-3V5C48 2 37 2 29 8z" fill="var(--paper)" stroke="var(--cov)" stroke-width="3"/><path d="M29 8v34" stroke="var(--cov)" stroke-width="2"/><path d="M9 14c5-1 10 0 14 2M9 22c5-1 10 0 14 2M35 16c4-2 9-3 14-2M35 24c4-2 9-3 14-2" fill="none" stroke="var(--pink)" stroke-width="2"/>',pages:'<rect x="16" y="1" width="26" height="44" rx="4" fill="var(--paper)"/><path d="M21 11h16M21 18h16M21 25h12" stroke="var(--pink)" stroke-width="2.2"/><path d="M9 17 3 23l6 6M49 17l6 6-6 6" fill="none" stroke="#f3eef6" stroke-width="3"/>',scroll:'<rect x="8" y="1" width="42" height="44" rx="4" fill="var(--paper)"/><path d="M14 9h30M14 16h30M14 23h26M14 30h30M14 37h20" stroke="var(--pink)" stroke-width="2.2"/>'};
+/* split formatted paragraphs into pages of w by h, keeping bold and italic across a page break */
+function paginate(html,w,h,head){
+  const box=document.createElement('div');box.className='rd-pg';box.style.cssText=`inset:auto;left:-9999px;top:0;width:${w}px;visibility:hidden`;$('#rdStage').append(box);
+  const out=[],t=document.createElement('template');t.innerHTML=html;
+  const over=()=>box.offsetHeight>h,flush=()=>{out.push(box.innerHTML);box.innerHTML=''};
+  if(head)box.innerHTML=head;
+  for(const src of [...t.content.children]){
+    let toks=src.innerHTML.match(/<[^>]+>|[^<\s]+|\s+/g)||[];
+    for(let guard=0;toks.length&&guard<999;guard++){
+      const p=document.createElement('p');p.innerHTML=toks.join('');box.append(p);
+      if(!over())break;
+      const cut=n=>{const open=[];for(const x of toks.slice(0,n)){const m=/^<(\/?)([bius])>$/.exec(x);if(m)m[1]?open.pop():open.push(m[2])}return open};
+      let lo=0,hi=toks.length-1;
+      while(lo<hi){const m=(lo+hi+1)>>1;p.innerHTML=toks.slice(0,m).join('');over()?hi=m-1:lo=m}
+      while(lo>0&&/^<[bius]>$/.test(toks[lo-1]))lo--;
+      const first=box.children.length===1;
+      if(lo<8&&!first){p.remove();flush();continue}
+      if(lo<1)lo=1;
+      const open=cut(lo);p.innerHTML=toks.slice(0,lo).join('');
+      toks=[...open.map(x=>`<${x}>`),...toks.slice(lo)];while(toks.length&&/^(\s+|<br>)$/.test(toks[0]))toks.shift();
+      flush();
+    }
+  }
+  if(box.childNodes.length)flush();box.remove();return out;
+}
+const rdText=(h,n)=>`<div class="rd-pg">${h}<div class="rd-n">${n}</div></div>`;
+const rdPic=(x,n)=>`<img class="rd-img" src="${esc(x)}" alt="Page ${n}" draggable="false"><div class="rd-n">${n}</div>`;
+function rdLeaves(w,h,head){const c=rd.c;let n=0;return [...c.imgs.map(x=>rdPic(x,++n)),...(c.body?paginate(c.body,w,h,head):[]).map(x=>rdText(x,++n))]}
+const rdEnd=()=>`<div class="rd-pg rd-mid">${RBOW}<h2 style="margin:0">End of ${KL[rd.c.k][1].toLowerCase()==='image set'?'the images':'this '+KL[rd.c.k][1].toLowerCase()}</h2><a href="${rd.c.next?'#c-'+esc(rd.c.next.id):rd.c.back}">${rd.c.next?'Next: '+esc(rd.c.next.title||'Next'):'Back to story'}</a></div>`;
+function rdDraw(){
+  const st=$('#rdStage');if(!st||!rd.c)return;
+  rd.busy=false;rd.tok++;const W=st.clientWidth,H=st.clientHeight;
+  if(rd.mode==='book'){
+    const two=W>=700,h=Math.min(H-48,620),w=Math.floor(Math.min(two?(W-60)/2:W-36,h*.74)),c=rd.c;
+    const cover=`<div class="rd-cv">${ORN[c.theme]}<b>${esc(c.story)}</b><div>${RBOW}<h2 class="${c.title.length>30?'long':''}">${esc(c.title)}</h2></div><b>${esc(c.pos)}</b></div>`;
+    const plate=`<div class="rd-pg rd-mid">${RBOW}<p style="margin:0">From the Bow Sisters Archive</p></div>`;
+    const sides=two?[null,cover,plate,...rdLeaves(w,h)]:[cover,...rdLeaves(w,h)];
+    sides.push(rdEnd());if(two&&sides.length%2)sides.push(plate);
+    Object.assign(rd,{two,w,sides,n:two?sides.length/2:sides.length});rd.at=Math.round(rd.frac*(rd.n-1));
+    st.innerHTML=`<div class="rd-bk" style="width:${two?2*w:w}px;height:${h}px"></div>`;rdBook();
+  }else{
+    const ps=rdLeaves(Math.min(W,620),H,`<h2>${esc(rd.c.title)}</h2>`);ps.push(rdEnd());
+    rd.n=ps.length;rd.at=Math.round(rd.frac*(rd.n-1));
+    st.innerHTML=`<div id="rdSw" tabindex="0" aria-label="Pages">${ps.map(p=>`<div>${p}</div>`).join('')}</div><div class="rd-line"></div>`;
+    const s=$('#rdSw');s.scrollLeft=rd.at*s.clientWidth;
+    s.addEventListener('scroll',()=>{const i=Math.round(s.scrollLeft/s.clientWidth);if(i!==rd.at){rd.at=i;rdStatus(true)}},{passive:true});
+  }
+  rdStatus();
+}
+const rdSide=(h,c,x)=>`<div class="rd-sd ${c}${h==null?' no':''}" style="left:${x}px;width:${rd.w}px">${h||''}</div>`;
+function rdBook(l=rd.at,r=rd.at){
+  const b=$('.rd-bk'),{two,w,sides}=rd;if(!b)return;
+  b.innerHTML=two?rdSide(sides[2*l],'l',0)+rdSide(sides[2*r+1],'r',w):rdSide(sides[r],'r',0);
+  b.style.transform=two&&!rd.at?`translateX(${-w/2}px)`:'none';
+  if(rd.at)b.insertAdjacentHTML('beforeend','<i class="rd-rib"></i>');
+}
+function rdStep(d){
+  const to=rd.at+d;if(!rd.c||to<0||to>=rd.n)return;
+  if(rd.mode==='pages'){const s=$('#rdSw');if(s)s.scrollTo({left:to*s.clientWidth,behavior:calm()?'auto':'smooth'});return}
+  if(rd.mode!=='book'||rd.busy)return;
+  const {two,w,sides}=rd,a=d>0?rd.at:to,z=a+1;rd.at=to;
+  if(calm()){rdBook();return rdStatus(true)}
+  rd.busy=true;rdBook(a,z);
+  const f=document.createElement('div');f.className='rd-fl';f.style.cssText=`left:${two?w:0}px;width:${w}px;transform:rotateY(${d>0?0:-180}deg)`;
+  f.innerHTML=`<div class="rd-sd r">${sides[two?2*a+1:a]}</div><div class="rd-sd l rd-back">${two?sides[2*z]:''}</div>`;
+  $('.rd-bk').append(f);f.getBoundingClientRect();f.style.transform=`rotateY(${d>0?-180:0}deg)`;
+  const tok=rd.tok;setTimeout(()=>{if(tok!==rd.tok)return;rd.busy=false;rdBook()},780);rdStatus(true);
+}
+function rdJump(i){rd.at=Math.max(0,Math.min(rd.n-1,i));if(rd.mode==='book'){rd.tok++;rd.busy=false;rdBook()}else{const s=$('#rdSw');if(s)s.scrollLeft=rd.at*s.clientWidth}rdStatus(true)}
+function rdStatus(moved){
+  if(moved&&rd.c){rd.frac=rd.n>1?rd.at/(rd.n-1):0;if(rd.at>0&&rd.at<rd.n-1)marks[rd.c.id]=+rd.frac.toFixed(4);else delete marks[rd.c.id];store('bsa-marks',JSON.stringify(marks))}
+  const p=$('#rdPrev'),n=$('#rdNext'),r=$('#rdRange');if(!p)return;
+  p.disabled=rd.at<=0;n.disabled=rd.at>=rd.n-1;n.textContent=rd.mode==='book'&&!rd.at?'Open book →':'Next →';
+  r.max=rd.n-1;r.value=rd.at;$('#rdWhere').textContent=rd.mode==='book'&&!rd.at?'Cover':`${rd.at+1} of ${rd.n}`;
+  const l=$('.rd-line');if(l)l.style.width=(rd.at+1)/rd.n*100+'%';
+}
+const rdBar=()=>`<div class="wrap rd-bar" id="rdBar" role="group" aria-label="Reading style">${Object.entries(RM).map(([k,v])=>`<button type="button" data-rmode="${k}" aria-pressed="${k===rd.mode}">${v[0]}</button>`).join('')}<button type="button" data-ropen aria-label="Font and text size">Aa Text</button></div>`;
+const rdPart=orig=>rd.mode==='orig'||!rd.c.body&&!rd.c.imgs.length?orig:rd.mode==='scroll'?`<div class="rd-scroll rd-${rd.c.theme}">${orig}</div>`:`<div id="rdStage" class="rd-${rd.c.theme}"></div><div class="wrap rd-nav"><button type="button" id="rdPrev" data-rstep="-1">← Back</button><label><input type="range" id="rdRange" min="0" value="0" aria-label="Go to page"><span id="rdWhere" role="status"></span></label><button type="button" id="rdNext" data-rstep="1">Next →</button></div>`;
+function rdBody(){$('#rdBody').innerHTML=rdPart(rd.c.orig);document.querySelectorAll('[data-rmode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rmode===rd.mode));rdDraw()}
+function rdFonts(){const now=rd.tok;const f=RF[rd.font][1].split(',')[0];if(document.fonts&&document.fonts.load)Promise.all([document.fonts.load(rd.fs+'px '+f),document.fonts.load('italic '+rd.fs+'px '+f)]).then(()=>{if(rd.tok===now&&!rd.busy&&$('#rdStage'))rdDraw()}).catch(()=>{})}
+function readSheet(){
+  store('bsa-read',rd.mode);S.kind='read';
+  sheet(`<div class="rd-${rd.c.theme}"><h2>How would you like to read?</h2><p class="mut">Switch any time from the top of the chapter.</p><div class="rd-opts">${Object.entries(RM).map(([k,v])=>`<button type="button" class="st" data-rmode="${k}" aria-pressed="${k===rd.mode}"><svg viewBox="0 0 58 46" aria-hidden="true">${RICON[k]}</svg><span><strong>${v[0]}</strong><small>${v[1]}</small></span></button>`).join('')}</div>${rd.c.body?`<h3 style="margin:20px 0 0;font-size:18px">Text</h3><div class="rd-opts rd-fonts">${Object.entries(RF).map(([k,v])=>`<button type="button" data-rfont="${k}" aria-pressed="${k===rd.font}" style='font-family:${v[1]}'>${v[0]}</button>`).join('')}<button type="button" data-rsize="-1" aria-label="Smaller text">A−</button><button type="button" data-rsize="1" aria-label="Larger text">A+</button></div><p class="rd-try">This is how the story will look.</p>`:''}<div class="row rd-go"><button type="button" class="btn" data-close style="flex:1">Start reading</button></div></div>`,true);
+}
+/* returns true when the tap was for the reader */
+function readTap(d){
+  if(!rd.c)return false;
+  if(d.rmode&&RM[d.rmode]){if(rd.mode!==d.rmode){rd.mode=d.rmode;store('bsa-read',rd.mode);rdBody();rdFonts()}return true}
+  if('ropen' in d){readSheet();return true}
+  if(d.rstep){rdStep(+d.rstep);return true}
+  if(d.rfont&&RF[d.rfont]){rd.font=d.rfont;store('bsa-font',rd.font);document.querySelectorAll('[data-rfont]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rfont===rd.font))}
+  else if(d.rsize){rd.fs=Math.min(26,Math.max(14,rd.fs+ +d.rsize));store('bsa-size',String(rd.fs))}
+  else return false;
+  rdVars();rdDraw();rdFonts();return true;
+}
+let rx0=null;
+document.addEventListener('pointerdown',e=>{rx0=rd.mode==='book'&&e.isPrimary&&e.target.closest('#rdStage')?[e.clientX,e.clientY]:null});
+document.addEventListener('pointercancel',()=>{rx0=null});
+document.addEventListener('pointerup',e=>{
+  if(!rx0||!e.target.closest('#rdStage')||e.target.closest('a')){rx0=null;return}
+  const dx=e.clientX-rx0[0],dy=e.clientY-rx0[1];rx0=null;
+  if(Math.abs(dx)>30&&Math.abs(dx)>Math.abs(dy))rdStep(dx<0?1:-1);
+  else if(Math.abs(dx)<10&&Math.abs(dy)<10){const r=$('#rdStage').getBoundingClientRect();rdStep(!rd.at||e.clientX>r.left+r.width/2?1:-1)}
+});
+document.addEventListener('keydown',e=>{
+  if((e.key!=='ArrowRight'&&e.key!=='ArrowLeft')||!$('#rdStage')||$('#sheet').classList.contains('on')||e.target.closest('input,textarea,select,[contenteditable]'))return;
+  e.preventDefault();rdStep(e.key==='ArrowRight'?1:-1)});
+document.addEventListener('input',e=>{if(e.target.id==='rdRange')rdJump(+e.target.value)});
+let rdW=innerWidth;addEventListener('resize',()=>{if(innerWidth!==rdW){rdW=innerWidth;rdDraw()}});
+
 function chapterPage(id){
   const {s,c}=chapter(id),via=(s.arcs||[]).find(x=>x.id===S.from&&(x.links||[]).includes(id)),r=via||arcOf(s,c),k=kindOf(c),chs=r?shownIn(s,r).filter(x=>kindOf(x)===k):groupOf(s,c),i=chs.indexOf(c),prev=chs[i-1],next=chs[i+1],f=fandom(s.fandomId)||{},back=r?'#arc-'+esc(r.id):'#s-'+esc(s.id);
   if(r)S.arcTab={id:r.id,k};
+  rd.c={id,k,theme:rdTheme(f),story:s.title||'',title:c.title||KL[k][1]+' '+(i+1),pos:`${KL[k][1]} ${i+1} of ${chs.length}`,imgs:(c.images||[]).filter(okImg),body:c.body?rich(c.body):'',next,back};
+  rd.c.orig=`<article class="wrap read">${(c.images||[]).filter(okImg).map((x,j)=>`<img class="cpage" src="${esc(x)}" alt="${k==='comic'?'Page':'Image'} ${j+1}" loading="lazy">`).join('')}${c.body?`<div class="rich">${rich(c.body)}</div>`:''}${!c.body&&!(c.images||[]).length?'<p class="mut">This chapter is empty.</p>':''}</article>`;
+  rd.frac=+marks[id]||0;
   $('#main').innerHTML=hero(f.color,`<a class="back" href="${back}">← ${esc(r?r.title:s.title)}</a><p style="margin:0">${KL[k][1]} ${i+1} of ${chs.length}</p><h1 style="font-size:clamp(28px,6vw,44px)">${esc(c.title||KL[k][1]+' '+(i+1))}</h1>${key?'<div class="tools"><button class="btn edit sm" data-act="editCh">✎ Edit chapter</button></div>':''}`)+
-  `<article class="wrap read">${(c.images||[]).filter(okImg).map((x,j)=>`<img class="cpage" src="${esc(x)}" alt="${k==='comic'?'Page':'Image'} ${j+1}" loading="lazy">`).join('')}${c.body?`<div class="rich">${rich(c.body)}</div>`:''}${!c.body&&!(c.images||[]).length?'<p class="mut">This chapter is empty.</p>':''}</article>
+  `${rdBar()}<div id="rdBody"></div>
   <section class="wrap talk"><h2>Reactions</h2><div class="reacts" id="reacts"></div><p class="mut" id="rMsg" role="status" style="margin-top:6px"></p>
   <h2 style="margin-top:26px">Comments</h2><div id="clist"><p class="mut">Loading comments…</p></div>
   <form id="cForm"><label for="cName">Your name</label><input id="cName" maxlength="40" autocomplete="nickname" value="${esc(load('bsa-name'))}" required>
@@ -499,7 +672,9 @@ function chapterPage(id){
   <div class="hp" aria-hidden="true"><label for="cWeb">Website</label><input id="cWeb" tabindex="-1" autocomplete="off"></div>
   <div class="row" style="margin-top:12px"><button class="btn" type="submit">Post comment</button></div><p class="mut" id="cMsg" role="status" style="margin-top:8px"></p></form></section>
   <div class="wrap"><div class="pager">${prev?`<a class="btn ghost" href="#c-${esc(prev.id)}">← ${esc(prev.title||'Previous')}</a>`:'<span></span>'}${next?`<a class="btn" href="#c-${esc(next.id)}">${esc(next.title||'Next')} →</a>`:`<a class="btn" href="${back}">Back to story</a>`}</div></div>`;
+  rdBody();rdFonts();
   S.talk={ch:id,comments:null,reactions:{}};drawTalk();fetchTalk(id);
+  if(S.ask){S.ask=0;readSheet()}
 }
 
 function gHtml(sec){
@@ -730,7 +905,8 @@ document.addEventListener('click',async e=>{
   const ph=e.target.closest('[data-ph]');if(ph&&key){viewPhoto(+ph.dataset.ph);return}
   const z=e.target.closest('.classic img[data-full],.xgal img[data-full]');if(z){const cap=(z.closest('figure')?.querySelector('figcaption')?.textContent)||'';sheet(`<img src="${esc(z.dataset.full)}" alt="${esc(z.alt||'')}">${cap?`<p>${esc(cap)}</p>`:''}<div class="row"><button class="btn ghost" data-close>Close</button></div>`);return}
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if('close' in d){close();return}
+  if(readTap(d))return;
+  if('close' in d){const go=S.kind==='read'&&b.classList.contains('btn');close();if(go&&$('#rdBar'))$('#rdBar').scrollIntoView({behavior:calm()?'auto':'smooth'});return}
   if(d.fmt){try{document.execCommand('styleWithCSS',false,false)}catch{}document.execCommand(d.fmt);return}
   if(d.jump){const el=document.getElementById(d.jump);if(el)el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});return}
   if(d.zoom){if(okImg(d.zoom))sheet(`<img src="${esc(d.zoom)}" alt="${esc(d.cap||'')}"><p>${esc(d.cap||'')}</p><div class="row"><button class="btn ghost" data-close>Close</button></div>`);return}
@@ -797,7 +973,8 @@ document.addEventListener('paste',e=>{
 
 /* ---------- routing and loading ---------- */
 const VIEWS=['gal','arc','s','c','an','aus','tl','oc','ns'];
-function route(){let h=location.hash.slice(1);if(h.startsWith('share-')){focus=h.slice(6);try{sessionStorage.setItem('bsa-focus',focus)}catch{}h='s-'+focus}const i=h.indexOf('-'),v=i<0?h:h.slice(0,i);S.jump=null;if(h==='author'||h==='guide')S.r={v:h};else if(i>0&&VIEWS.includes(v))S.r={v,id:h.slice(i+1)};else if(!h||h==='home')S.r={v:'home'};else{S.r={v:'guide'};S.jump=h}if(S.r.v!=='c')S.talk=null;close();const j=S.jump;draw();if(!j)scrollTo(0,0)}
+let was=null;
+function route(){let h=location.hash.slice(1);if(h.startsWith('share-')){focus=h.slice(6);try{sessionStorage.setItem('bsa-focus',focus)}catch{}h='s-'+focus}const i=h.indexOf('-'),v=i<0?h:h.slice(0,i);S.jump=null;if(h==='author'||h==='guide')S.r={v:h};else if(i>0&&VIEWS.includes(v))S.r={v,id:h.slice(i+1)};else if(!h||h==='home')S.r={v:'home'};else{S.r={v:'guide'};S.jump=h}if(S.r.v!=='c'){S.talk=null;rd.c=null;S.ask=0}else if(was!=='c'&&(was!==null||!load('bsa-read')))S.ask=1;was=S.r.v;close();const j=S.jump;draw();if(!j)scrollTo(0,0)}
 addEventListener('hashchange',route);
 route();
 const getJson=u=>fetch(u,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
