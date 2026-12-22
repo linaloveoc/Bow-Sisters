@@ -8,7 +8,7 @@ Public reading site for the Bow Sisters Archive. It lives in this folder so the 
 - **Collections**: an arc with `coll` holds several stories (arcs whose `parent` is its id), shown under a Stories tab. `links` on a story lists comics attached to it that also stay in their own place.
 - **Gallery tab** on each anime: photos uploaded to the archive's Gallery tab (`photos` on each anime), character art and story images. NSFW stories are left out.
 - **Story order and the NSFW section** come from the Claude archive on each sync; for stories never ordered there, the order set on the website is kept.
-- **NSFW stories** need readers to confirm they are 18+ (a date-of-birth check kept in their browser). Share links (`#share-<id>`) keep readers on that one story.
+- **NSFW stories** need readers to confirm they are 18+ (a date-of-birth check kept in their browser). Share links (`#share-<id>`) keep readers on that one universe, or on one story inside it when the id is an arc's.
 - **The website's author mode**: signing in at `#author` with the `ADMIN_KEY` environment variable shows edit buttons on every page. Edits are saved to Vercel Blob (`api/archive.js`, images through `api/img.js`).
 - **Character guide**: edited in the Claude archive and copied in each sync (`guide` in `archive.json`). Until the first sync with a guide, `build.mjs` builds it from the original Bow-Sisters page (`../index.html`) instead.
 
