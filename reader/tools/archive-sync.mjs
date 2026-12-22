@@ -48,7 +48,8 @@ const rich=(o,k)=>o[k+'Html']!=null?cleanHtml(o[k+'Html']):plainHtml(o[k]);
 const wc=t=>(String(t||'').trim().match(/\S+/g)||[]).length;
 const KINDS=['text','comic','image'];
 const kindOf=c=>KINDS.includes(c.kind)?c.kind:(wc(c.body)>300?'text':c.pageType==='image'?'image':(c.images||[]).length?'comic':'text');
-const arcsOf=a=>(a.arcs||[]).filter(r=>r&&r.id).slice().sort((x,y)=>(+x.order||0)-(+y.order||0));
+// top-level stories in order, each followed by the stories inside it (a collection: arcs whose parent is its id)
+const arcsOf=a=>{const all=(a.arcs||[]).filter(r=>r&&r.id).slice().sort((x,y)=>(+x.order||0)-(+y.order||0)),has=r=>r.parent&&all.some(x=>x.id===r.parent);return all.filter(r=>!has(r)).flatMap(r=>[r,...all.filter(k=>k.parent===r.id)])};
 const SITE_MEDIA='/content/media/';
 const media=id=>id?SITE_MEDIA+id+'.jpg':null;
 function siteData(X){
@@ -67,7 +68,7 @@ function siteData(X){
     const inStory=(x,y)=>pos(x)-pos(y)||KINDS.indexOf(kindOf(x))-KINDS.indexOf(kindOf(y))||byOrder(x,y);
     const s={id:a.id,nsfw:!!a.nsfw,title:a.title||'',kind:a.kind==='canon'?'canon':'au',fandomId:a.fandomId||'',summary:rich(a,'summary'),ocIds:a.ocIds||[],cover:img(a.imageId),
       gallery:(a.gallery||[]).filter(x=>x&&x.id).map(x=>({src:img(x.id),caption:x.caption||''})),
-      arcs:arcs.map(r=>({id:r.id,title:r.title||'',summary:r.summary||''})),
+      arcs:arcs.map(r=>{const o={id:r.id,title:r.title||'',summary:r.summary||''};if(r.parent)o.parent=r.parent;if(r.coll)o.coll=true;if((r.links||[]).length)o.links=r.links;return o}),
       chapters:X.chapters.filter(c=>c.auId===a.id).sort(inStory).map(c=>({id:c.id,arcId:pos(c)<arcs.length?c.arcId:'',kind:kindOf(c),title:c.title||'',body:rich(c,'body'),images:(c.images||[]).filter(Boolean).map(img)}))};
     if(a.order!=null&&a.order!=='')s.order=+a.order||0;
     return s;

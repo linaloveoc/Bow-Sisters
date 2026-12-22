@@ -297,6 +297,16 @@ const kindOf=c=>KL[c.kind]?c.kind:(plain(c.body).split(/\s+/).length>300||!(c.im
 const arcFind=id=>{for(const s of A.stories){const r=(s.arcs||[]).find(x=>x.id===id);if(r)return {s,r}}return null};
 const arcOf=(s,c)=>(s.arcs||[]).find(r=>r.id===c.arcId);
 const inArc=(s,id)=>(s.chapters||[]).filter(c=>c.arcId===id&&arcOf(s,c));
+/* an arc with coll holds other stories (arcs whose parent is its id); links = comics shown in a story as well as in their own place */
+const parentOf=(s,r)=>r&&r.parent?(s.arcs||[]).find(x=>x.id===r.parent)||null:null;
+const topArcs=s=>(s.arcs||[]).filter(r=>!parentOf(s,r));
+const kidsOf=(s,id)=>(s.arcs||[]).filter(r=>r.parent===id);
+const sibsOf=(s,r)=>parentOf(s,r)?kidsOf(s,r.parent):topArcs(s);
+const isColl=(s,r)=>!!r.coll||kidsOf(s,r.id).length>0;
+const holds=(r,c)=>c.arcId===r.id||(r.links||[]).includes(c.id);
+const shownIn=(s,r)=>(s.chapters||[]).filter(c=>holds(r,c));
+const allIn=(s,r)=>{const ks=[r,...kidsOf(s,r.id)];return (s.chapters||[]).filter(c=>ks.some(k=>holds(k,c)))};
+const nSt=n=>n+' stor'+(n===1?'y':'ies');
 const looseOf=s=>(s.chapters||[]).filter(c=>!arcOf(s,c));
 const groupOf=(s,c)=>{const r=arcOf(s,c);return (r?inArc(s,r.id):looseOf(s)).filter(x=>kindOf(x)===kindOf(c))};
 const kindSum=cs=>[['text','chapter'],['comic','comic'],['image','image set']].map(([k,l])=>{const v=cs.filter(c=>kindOf(c)===k).length;return v?v+' '+l+(v===1?'':'s'):''}).filter(Boolean).join(' · ');
@@ -358,7 +368,7 @@ function drawStories(fid,v=S.r.v){
   box.innerHTML=html||(q?'<p class="empty">No stories match that search.</p>':'<p class="empty">No stories yet.</p>');
 }
 const ocCard=o=>`<a class="card" href="#oc-${esc(o.id)}">${pic(o.art,fcol(o.fandomId),o.name)}<strong>${esc(o.name)}</strong><span>${esc(o.role||'')}</span></a>`;
-const storyCard=s=>{const n=(s.arcs||[]).length,ks=kindSum(s.chapters||[]),gn=(s.gallery||[]).length,meta=[n?`${n} stor${n===1?'y':'ies'}`:'',ks,gn?`${gn} gallery image${gn===1?'':'s'}`:''].filter(Boolean).join(' · ')||'Nothing to read yet',b=plain(s.summary);return `<a class="story" href="#s-${esc(s.id)}">${pic(s.cover,fcol(s.fandomId),s.title)}<div><span class="badge ${s.kind==='canon'?'':'au'}">${s.kind==='canon'?'Canon':'AU'}</span>${s.nsfw?' <span class="badge" style="background:#141a33;color:#fff">18+</span>':''}<strong>${esc(s.title)}</strong>${b?`<p>${esc(b)}</p>`:''}${(s.ocIds||[]).length?`<div class="schips">${s.ocIds.map(oc).filter(Boolean).map(o=>`<span>${esc(o.name)}</span>`).join('')}</div>`:''}<small>${meta}</small></div></a>`};
+const storyCard=s=>{const n=topArcs(s).length,ks=kindSum(s.chapters||[]),gn=(s.gallery||[]).length,meta=[n?`${n} stor${n===1?'y':'ies'}`:'',ks,gn?`${gn} gallery image${gn===1?'':'s'}`:''].filter(Boolean).join(' · ')||'Nothing to read yet',b=plain(s.summary);return `<a class="story" href="#s-${esc(s.id)}">${pic(s.cover,fcol(s.fandomId),s.title)}<div><span class="badge ${s.kind==='canon'?'':'au'}">${s.kind==='canon'?'Canon':'AU'}</span>${s.nsfw?' <span class="badge" style="background:#141a33;color:#fff">18+</span>':''}<strong>${esc(s.title)}</strong>${b?`<p>${esc(b)}</p>`:''}${(s.ocIds||[]).length?`<div class="schips">${s.ocIds.map(oc).filter(Boolean).map(o=>`<span>${esc(o.name)}</span>`).join('')}</div>`:''}<small>${meta}</small></div></a>`};
 const duo=(first,label)=>{const o=A.ocs.find(x=>(x.name||'').split(/\s+/)[0].toLowerCase()===first);return o?`<a href="#oc-${esc(o.id)}">${label}</a>`:`<span>${label}</span>`};
 const eb=(act,label,cls='btn ghost sm',extra='')=>key?`<button class="${cls}" data-act="${act}" ${extra}>${label}</button>`:'';
 
@@ -450,7 +460,7 @@ function ocPage(id){
 }
 
 function storyPage(id){
-  const s=story(id),f=fandom(s.fandomId)||{},chs=s.chapters||[],arcs=s.arcs||[],loose=looseOf(s),g=(s.gallery||[]).filter(x=>okImg(x.src));
+  const s=story(id),f=fandom(s.fandomId)||{},chs=s.chapters||[],arcs=topArcs(s),loose=looseOf(s),g=(s.gallery||[]).filter(x=>okImg(x.src));
   const fm=focus===s.id&&!key;
   $('#main').innerHTML=hero(f.color,`${fm?'':`<a class="back" href="#${s.nsfw?'ns':'aus'}-${esc(s.fandomId)}">← ${esc(f.name||'All')} stories</a>`}<div style="margin-top:6px"><span class="badge">${s.kind==='canon'?'Canon':'AU'}</span>${s.nsfw?' <span class="badge" style="background:#141a33;color:#fff">18+</span>':''}</div><h1>${esc(s.title)}</h1>${s.summary?`<div class="rich" style="max-width:62ch;margin-top:8px;font-weight:500">${rich(s.summary)}</div>`:''}${(s.ocIds||[]).length?`<div class="chips">${s.ocIds.map(oc).filter(Boolean).map(o=>fm?`<span style="font-size:13px;padding:3px 10px;border-radius:99px;background:rgb(255 255 255/.5);font-weight:700">${esc(o.name)}</span>`:`<a href="#oc-${esc(o.id)}" style="font-size:13px;padding:3px 10px;border-radius:99px;background:rgb(255 255 255/.5);font-weight:700;text-decoration:none">${esc(o.name)}</a>`).join('')}</div>`:''}<div class="row">${chs.length?`<a class="btn light" href="#c-${esc(chs[0].id)}">Start reading</a>`:''}<button class="btn light" data-share="${esc(s.id)}">↗ Share</button>${key?'<button class="btn edit sm" data-act="editS">✎ Edit story</button>':''}</div>`)+
   `<div class="wrap sec"><h2>Stories</h2>${arcs.length?`<div class="stories">${arcs.map((r,i)=>arcCard(s,r,i)).join('')}</div>`:''}${loose.length?`${arcs.length?'<h3>More</h3>':''}${['text','comic','image'].map(k=>[k,loose.filter(c=>kindOf(c)===k)]).filter(x=>x[1].length).map(([k,l])=>`<h3>${KL[k][0]}</h3>${entryList(k,l)}`).join('')}`:''}${!arcs.length&&!loose.length?'<p class="mut">No stories yet.</p>':''}${key?`<div class="tools" style="margin-top:12px"><button class="btn" data-act="addArc">+ Add story</button>${arcs.length?'':'<button class="btn ghost" data-act="addCh">+ Add chapter or comic</button>'}</div>`:''}</div>
@@ -458,18 +468,27 @@ function storyPage(id){
 }
 
 const chMeta=c=>{const n=(c.images||[]).length,w=(String(c.body||'').replace(/<[^>]+>/g,m=>/^<\/?(p|br)/i.test(m)?' ':'').match(/\S+/g)||[]).length;return [n?n+(kindOf(c)==='comic'?' page':' image')+(n===1?'':'s'):'',w?w.toLocaleString('en-US')+' word'+(w===1?'':'s'):''].filter(Boolean).join(' · ')};
-const entryList=(k,l)=>k==='text'?`<ol class="chs">${l.map((c,i)=>`<li><a href="#c-${esc(c.id)}"><b>${i+1}</b><span>${esc(c.title||'Chapter '+(i+1))}<small>${chMeta(c)}</small></span></a></li>`).join('')}</ol>`:`<div class="grid">${l.map((c,i)=>`<a class="card" href="#c-${esc(c.id)}">${pic((c.images||[])[0],'#4fb8c6',c.title)}<strong>${esc(c.title||KL[k][1]+' '+(i+1))}</strong><span>${chMeta(c)}</span></a>`).join('')}</div>`;
-const arcCard=(s,r,i)=>{const cs=inArc(s,r.id),cv=cs.find(c=>(c.images||[]).length);return `<a class="story" href="#arc-${esc(r.id)}">${pic(cv?cv.images[0]:null,fcol(s.fandomId),r.title)}<div><span class="badge">Story ${i+1}</span><strong>${esc(r.title||'Untitled story')}</strong>${r.summary?`<p>${esc(r.summary)}</p>`:''}<small>${kindSum(cs)||'Nothing to read yet'}</small></div></a>`};
+const entryList=(k,l,note)=>k==='text'?`<ol class="chs">${l.map((c,i)=>`<li><a href="#c-${esc(c.id)}"><b>${i+1}</b><span>${esc(c.title||'Chapter '+(i+1))}<small>${chMeta(c)}</small></span></a></li>`).join('')}</ol>`:`<div class="grid">${l.map((c,i)=>`<a class="card" href="#c-${esc(c.id)}">${pic((c.images||[])[0],'#4fb8c6',c.title)}<strong>${esc(c.title||KL[k][1]+' '+(i+1))}</strong><span>${chMeta(c)}</span>${note&&note(c)?`<span>${esc(note(c))}</span>`:''}</a>`).join('')}</div>`;
+const arcCard=(s,r,i)=>{const cs=allIn(s,r),ks=kidsOf(s,r.id),cv=cs.find(c=>(c.images||[]).length);return `<a class="story" href="#arc-${esc(r.id)}">${pic(cv?cv.images[0]:null,fcol(s.fandomId),r.title)}<div><span class="badge">Story ${i+1}</span><strong>${esc(r.title||'Untitled story')}</strong>${r.summary?`<p>${esc(r.summary)}</p>`:''}<small>${[ks.length?nSt(ks.length):'',kindSum(cs)].filter(Boolean).join(' · ')||'Nothing to read yet'}</small></div></a>`};
 function arcPage(id){
-  const {s,r}=arcFind(id),f=fandom(s.fandomId)||{},cs=inArc(s,id),by=k=>cs.filter(c=>kindOf(c)===k),arcs=s.arcs,ai=arcs.indexOf(r);
-  const t=S.arcTab&&S.arcTab.id===id?S.arcTab.k:(['text','comic','image'].find(k=>by(k).length)||'text'),list=by(t);
-  const tab=k=>`<button type="button" data-arctab="${k}" ${t===k?'aria-current="page"':''}>${KL[k][0]} <span style="opacity:.6;margin-left:6px">${by(k).length}</span></button>`;
-  $('#main').innerHTML=hero(f.color,`<a class="back" href="#s-${esc(s.id)}">← ${esc(s.title)}</a><p style="margin:0;font-weight:700">Story ${ai+1} of ${arcs.length}</p><h1>${esc(r.title||'Untitled story')}</h1>${r.summary?`<p style="white-space:pre-wrap;max-width:62ch">${esc(r.summary)}</p>`:''}${key?'<div class="tools"><button class="btn edit sm" data-act="editArc">✎ Edit story</button></div>':''}<nav class="tabs" aria-label="Story sections">${tab('text')}${tab('comic')}${tab('image')}</nav>`,'tabbed')+
-  `<div class="wrap sec">${key?`<div class="tools"><button class="btn" data-act="addCh">+ Add ${t==='image'?'images':KL[t][1].toLowerCase()}</button></div>`:''}${list.length?entryList(t,list):`<p class="empty">No ${KL[t][0].toLowerCase()} in this story yet.</p>`}<div class="pager" style="max-width:none">${ai>0?`<a class="btn ghost" href="#arc-${esc(arcs[ai-1].id)}">← ${esc(arcs[ai-1].title)}</a>`:'<span></span>'}${ai<arcs.length-1?`<a class="btn" href="#arc-${esc(arcs[ai+1].id)}">${esc(arcs[ai+1].title)} →</a>`:`<a class="btn ghost" href="#s-${esc(s.id)}">All stories</a>`}</div></div>`;
+  S.from=id;
+  const {s,r}=arcFind(id),f=fandom(s.fandomId)||{},par=parentOf(s,r),coll=!par&&isColl(s,r),kids=kidsOf(s,id),cs=coll?allIn(s,r):shownIn(s,r),by=k=>k==='story'?kids:cs.filter(c=>kindOf(c)===k),arcs=sibsOf(s,r),ai=arcs.indexOf(r),up=par?'arc-'+par.id:'s-'+s.id;
+  const tabs=coll?['story','comic','image']:['text','comic','image'];
+  let t=S.arcTab&&S.arcTab.id===id?S.arcTab.k:coll?'story':(tabs.find(k=>by(k).length)||'text');if(!tabs.includes(t))t=tabs[0];
+  const list=by(t),lab=k=>k==='story'?'Stories':KL[k][0];
+  const tab=k=>`<button type="button" data-arctab="${k}" ${t===k?'aria-current="page"':''}>${lab(k)} <span style="opacity:.6;margin-left:6px">${by(k).length}</span></button>`;
+  const note=c=>{const w=coll?kids.filter(k=>holds(k,c)).map(k=>k.title):[];return w.length?'In: '+w.join(', '):''};
+  const loose=coll?cs.filter(c=>c.arcId===id&&kindOf(c)==='text'):[];
+  let body;
+  if(t==='story')body=(kids.length?`<div class="stories">${kids.map((k,i)=>arcCard(s,k,i)).join('')}</div>`:'<p class="empty">No stories here yet.</p>')+(loose.length?`<h3>${kids.length?'More chapters':'Chapters'}</h3>${entryList('text',loose)}`:'');
+  else body=list.length?entryList(t,list,note):`<p class="empty">No ${KL[t][0].toLowerCase()} ${coll?'here':'in this story'} yet.</p>`;
+  if(par&&t==='text'&&by('comic').length)body+=`<h3>Comics in this story</h3>${entryList('comic',by('comic'))}`;
+  $('#main').innerHTML=hero(f.color,`<a class="back" href="#${esc(up)}">← ${esc(par?par.title:s.title)}</a><p style="margin:0;font-weight:700">${coll?nSt(kids.length)+' inside':`Story ${ai+1} of ${arcs.length}`}</p><h1>${esc(r.title||'Untitled story')}</h1>${r.summary?`<p style="white-space:pre-wrap;max-width:62ch">${esc(r.summary)}</p>`:''}${key?`<div class="tools"><button class="btn edit sm" data-act="editArc">✎ Edit ${coll?'collection':'story'}</button></div>`:''}<nav class="tabs" aria-label="Story sections">${tabs.map(tab).join('')}</nav>`,'tabbed')+
+  `<div class="wrap sec">${key?`<div class="tools">${t==='story'?'<button class="btn" data-act="addKid">+ Add story</button>':`<button class="btn" data-act="addCh">+ Add ${t==='image'?'images':KL[t][1].toLowerCase()}</button>`}</div>`:''}${body}<div class="pager" style="max-width:none">${ai>0?`<a class="btn ghost" href="#arc-${esc(arcs[ai-1].id)}">← ${esc(arcs[ai-1].title)}</a>`:'<span></span>'}${ai<arcs.length-1?`<a class="btn" href="#arc-${esc(arcs[ai+1].id)}">${esc(arcs[ai+1].title)} →</a>`:`<a class="btn ghost" href="#${esc(up)}">All stories</a>`}</div></div>`;
 }
 
 function chapterPage(id){
-  const {s,c}=chapter(id),r=arcOf(s,c),k=kindOf(c),chs=groupOf(s,c),i=chs.indexOf(c),prev=chs[i-1],next=chs[i+1],f=fandom(s.fandomId)||{},back=r?'#arc-'+esc(r.id):'#s-'+esc(s.id);
+  const {s,c}=chapter(id),via=(s.arcs||[]).find(x=>x.id===S.from&&(x.links||[]).includes(id)),r=via||arcOf(s,c),k=kindOf(c),chs=r?shownIn(s,r).filter(x=>kindOf(x)===k):groupOf(s,c),i=chs.indexOf(c),prev=chs[i-1],next=chs[i+1],f=fandom(s.fandomId)||{},back=r?'#arc-'+esc(r.id):'#s-'+esc(s.id);
   if(r)S.arcTab={id:r.id,k};
   $('#main').innerHTML=hero(f.color,`<a class="back" href="${back}">← ${esc(r?r.title:s.title)}</a><p style="margin:0">${KL[k][1]} ${i+1} of ${chs.length}</p><h1 style="font-size:clamp(28px,6vw,44px)">${esc(c.title||KL[k][1]+' '+(i+1))}</h1>${key?'<div class="tools"><button class="btn edit sm" data-act="editCh">✎ Edit chapter</button></div>':''}`)+
   `<article class="wrap read">${(c.images||[]).filter(okImg).map((x,j)=>`<img class="cpage" src="${esc(x)}" alt="${k==='comic'?'Page':'Image'} ${j+1}" loading="lazy">`).join('')}${c.body?`<div class="rich">${rich(c.body)}</div>`:''}${!c.body&&!(c.images||[]).length?'<p class="mut">This chapter is empty.</p>':''}</article>
@@ -603,7 +622,7 @@ function drawS(){
 }
 function readS(){const s=S.draft;if(!$('#sForm'))return;s.title=$('#s_title').value.trim();s.fandomId=$('#s_fandomId').value;s.kind=(document.querySelector('[name=kind]:checked')||{}).value==='canon'?'canon':'au';s.summary=readEd('s_summary');s.ocIds=readWho();s.nsfw=!!($('#s_nsfw')||{}).checked}
 
-function editArc(id,sid){const hit=id?arcFind(id):null;S.kind='arc';S.draft=hit?{...hit.r,sid:hit.s.id}:{id:null,sid,title:'',summary:''};const n=hit?inArc(hit.s,id).length:0;
+function editArc(id,sid,parent){const hit=id?arcFind(id):null;S.kind='arc';S.draft=hit?{...hit.r,sid:hit.s.id}:{id:null,sid,title:'',summary:'',parent:parent||''};const n=hit?inArc(hit.s,id).length+kidsOf(hit.s,id).length:0;
   sheet(`<form id="arcForm"><h2>${id?'Edit story':'New story or arc'}</h2><p class="mut">Each story holds its own chapters, comics and images.</p><label>Title<input id="r_title" required value="${esc(S.draft.title)}" placeholder="e.g. Arc 1: The Return"></label><label>Summary<textarea id="r_sum" rows="4">${esc(S.draft.summary||'')}</textarea></label>${btns(id&&!n?'delArc':'')}${n?'<p class="mut">To delete this story, first move or delete what’s in it.</p>':''}</form>`,true);
 }
 function editCh(id,sid,arcId,k){
@@ -616,7 +635,7 @@ function drawCh(){
   const d=S.draft,s=story(d.sid),n=groupOf(s,d).filter(c=>c.id!==d.id).length+1,arcs=s.arcs||[];d.pos=Math.min(d.pos,n-1);
   sheet(`<form id="chForm"><h2>${d.id?'Edit ':'New '}${KL[d.kind][1].toLowerCase()}</h2>
   <fieldset><legend>This is a…</legend><div class="seg" style="flex-wrap:wrap">${[['text','Chapter'],['comic','Comic'],['image','Images']].map(([k,l])=>`<label><input type="radio" name="ckind" value="${k}" ${d.kind===k?'checked':''}>${l}</label>`).join('')}</div></fieldset>
-  ${arcs.length?`<label>Story<select id="c_arc">${arcs.map(r=>`<option value="${esc(r.id)}" ${r.id===d.arcId?'selected':''}>${esc(r.title||'Untitled story')}</option>`).join('')}${arcOf(s,d)?'':'<option value="" selected>Not in a story</option>'}</select></label>`:''}
+  ${arcs.length?`<label>Story<select id="c_arc">${arcs.map(r=>`<option value="${esc(r.id)}" ${r.id===d.arcId?'selected':''}>${r.parent?'– ':''}${esc(r.title||'Untitled story')}</option>`).join('')}${arcOf(s,d)?'':'<option value="" selected>Not in a story</option>'}</select></label>`:''}
   <label>Title<input id="c_title" value="${esc(d.title)}" placeholder="e.g. The first meeting"></label>
   <label>Number<select id="c_pos">${Array.from({length:n},(_,i)=>`<option value="${i}" ${i===d.pos?'selected':''}>${i+1}</option>`).join('')}</select></label>
   <fieldset><legend>${{text:'Illustrations (optional)',comic:'Comic pages',image:'Images'}[d.kind]} (${d.images.length})</legend>${d.images.length?`<div class="pgs">${d.images.map((x,i)=>`<div><img src="${esc(thumb(x))}" alt="Page ${i+1}"><span>${i+1}</span><button type="button" class="rm l" data-pgl="${i}" aria-label="Move page ${i+1} earlier">‹</button><button type="button" class="rm r" data-rmpg="${i}" aria-label="Remove page ${i+1}">×</button></div>`).join('')}</div>`:'<p class="mut">Add them in the order you want them shown. They show above any text.</p>'}<label class="upl" style="margin-top:10px">+ Add pages<input type="file" id="pgUp" accept="image/*" multiple hidden></label></fieldset>
@@ -674,7 +693,7 @@ document.addEventListener('submit',async e=>{
   if(t.id==='ocForm'){readOC();if(!d.name)return;const id=d.id||uid();d.rels=d.rels.filter(r=>r.id);const v={...d,id},i=next.ocs.findIndex(x=>x.id===id);i<0?next.ocs.push(v):next.ocs[i]=v;if(await saveAll(next)){close();go('oc-'+id)}}
   if(t.id==='sForm'){readS();if(!d.title)return;const id=d.id||uid();const old=next.stories.find(x=>x.id===id);const v={...d,id,chapters:old?old.chapters:[],gallery:old?old.gallery:[]};const i=next.stories.findIndex(x=>x.id===id);i<0?next.stories.push(v):next.stories[i]=v;if(await saveAll(next)){close();go('s-'+id)}}
   if(t.id==='chForm'){readCh();const s=next.stories.find(x=>x.id===d.sid);if(!s)return;const id=d.id||uid();const v={id,arcId:d.arcId||'',kind:d.kind,title:d.title,body:d.body,images:d.images};s.chapters=(s.chapters||[]).filter(c=>c.id!==id);const g=groupOf(s,v),at=g[d.pos];s.chapters.splice(at?s.chapters.indexOf(at):g.length?s.chapters.indexOf(g[g.length-1])+1:s.chapters.length,0,v);if(await saveAll(next)){close();go('c-'+id)}}
-  if(t.id==='arcForm'){const s=next.stories.find(x=>x.id===d.sid),title=$('#r_title').value.trim();if(!s||!title)return;const id=d.id||uid(),v={id,title,summary:$('#r_sum').value.trim()};s.arcs=s.arcs||[];const i=s.arcs.findIndex(x=>x.id===id);i<0?s.arcs.push(v):s.arcs[i]=v;if(await saveAll(next)){close();go('arc-'+id)}}
+  if(t.id==='arcForm'){const s=next.stories.find(x=>x.id===d.sid),title=$('#r_title').value.trim();if(!s||!title)return;const id=d.id||uid(),v={id,title,summary:$('#r_sum').value.trim()};s.arcs=s.arcs||[];const i=s.arcs.findIndex(x=>x.id===id);for(const k of ['parent','coll','links']){const x=i<0?d[k]:s.arcs[i][k];if(x)v[k]=x}i<0?s.arcs.push(v):s.arcs[i]=v;if(await saveAll(next)){close();go('arc-'+id)}}
   if(t.id==='phForm'){const x=(next.fandoms.find(f=>f.id===S.r.id).photos||[]).find(p=>p.src===d.src);if(!x)return;x.caption=$('#ph_cap').value.trim();if(await saveAll(next)){close();draw()}}
   if(t.id==='evForm'){readEv();if(!d.title)return;const id=d.id||uid();const v={...d,id},i=next.events.findIndex(x=>x.id===id);i<0?next.events.push(v):next.events[i]=v;if(await saveAll(next)){close();go('tl-'+d.fandomId)}}
   if(t.id==='imgForm'){const s=next.stories.find(x=>x.id===S.r.id),g=s.gallery.filter(x=>okImg(x.src));g[d.i].caption=$('#i_cap').value.trim();if(await saveAll(next)){close();draw()}}
@@ -752,7 +771,8 @@ document.addEventListener('click',async e=>{
     case 'delPh':if(twoStep(b,'p'+x.src)){next=clone(A);const f=next.fandoms.find(f=>f.id===id);f.photos=f.photos.filter(p=>p.src!==x.src);if(await saveAll(next,'Deleted')){close();draw()}}break;
     case 'addArc':editArc(null,id);break;
     case 'editArc':editArc(id);break;
-    case 'delArc':if(twoStep(b,'r'+x.id)){next=clone(A);const s=next.stories.find(s=>s.id===x.sid);s.arcs=s.arcs.filter(r=>r.id!==x.id);if(await saveAll(next,'Deleted')){close();go('s-'+x.sid)}}break;
+    case 'addKid':{const h=arcFind(id);if(h)editArc(null,h.s.id,id);break}
+    case 'delArc':if(twoStep(b,'r'+x.id)){next=clone(A);const s=next.stories.find(s=>s.id===x.sid);s.arcs=s.arcs.filter(r=>r.id!==x.id);if(await saveAll(next,'Deleted')){close();go(x.parent?'arc-'+x.parent:'s-'+x.sid)}}break;
     case 'editCh':editCh(id);break;
     case 'addEv':editEv(null);break;
     case 'addRel':readOC();x.rels.push({id:'',label:''});drawOC();break;
