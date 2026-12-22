@@ -125,9 +125,14 @@ main{padding-bottom:48px}
 .rd-opts .st{display:grid;grid-template-columns:58px 1fr;gap:14px;align-items:center;text-align:left;padding:10px 12px;font-weight:400}
 .rd-opts .st strong{display:block;font-size:17px}.rd-opts .st small{color:var(--mut);font-size:14px;line-height:1.35;display:block}
 .rd-opts .st svg{width:58px;height:46px;display:block}
-.rd-fonts{display:flex;flex-wrap:wrap;gap:8px}
+.rd-opts.two{grid-template-columns:1fr 1fr}
+.rd-opts.two .st{grid-template-columns:1fr;gap:6px;align-content:start}
+.rd-opts .ft{display:block;width:100%;padding:0;overflow:hidden;text-align:left;font-weight:400}
+.rd-ft b{display:flex;justify-content:space-between;padding:9px 14px;font-size:16px}
+.rd-opts .ft[aria-pressed=true] b::after{content:"✓ Selected";color:var(--teal);font-size:14px}
+.rd-ft span{display:block;padding:12px 14px;background:var(--paper);color:var(--pink);font-size:var(--fs,18px);line-height:1.55}
+.rd-size{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;text-align:center}
 .rd-go{position:sticky;bottom:-28px;margin:14px -18px -28px;padding:12px 18px 20px;background:var(--bg);border-top:1px solid var(--line)}
-.rd-try{margin:12px 0 0;padding:14px 16px;border-radius:12px;background:var(--paper);color:var(--pink);font:var(--fs,18px)/1.6 var(--rf,Literata,Georgia,serif)}
 </style>
 <div id="abar" hidden><div class="wrap"><span>Author mode: edit buttons are on every page</span><button class="btn ghost sm" id="signOut2">Sign out</button></div></div>
 <main id="main"><p class="empty">Loading the archive…</p></main>
@@ -627,18 +632,21 @@ const rdBar=()=>`<div class="wrap rd-bar" id="rdBar" role="group" aria-label="Re
 const rdPart=orig=>rd.mode==='orig'||!rd.c.body&&!rd.c.imgs.length?orig:rd.mode==='scroll'?`<div class="rd-scroll rd-${rd.c.theme}">${orig}</div>`:`<div id="rdStage" class="rd-${rd.c.theme}"></div><div class="wrap rd-nav"><button type="button" id="rdPrev" data-rstep="-1">← Back</button><label><input type="range" id="rdRange" min="0" value="0" aria-label="Go to page"><span id="rdWhere" role="status"></span></label><button type="button" id="rdNext" data-rstep="1">Next →</button></div>`;
 function rdBody(){$('#rdBody').innerHTML=rdPart(rd.c.orig);document.querySelectorAll('[data-rmode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rmode===rd.mode));rdDraw()}
 function rdFonts(){const now=rd.tok;const f=RF[rd.font][1].split(',')[0];if(document.fonts&&document.fonts.load)Promise.all([document.fonts.load(rd.fs+'px '+f),document.fonts.load('italic '+rd.fs+'px '+f)]).then(()=>{if(rd.tok===now&&!rd.busy&&$('#rdStage'))rdDraw()}).catch(()=>{})}
-function readSheet(){
+/* a line or two from the chapter itself, for the font examples */
+function rdSample(){const d=document.createElement('template');d.innerHTML=rd.c.body;const t=[...d.content.children].map(p=>p.textContent.trim()),x=t.find(p=>p.length>45&&/[.!?”"]$/.test(p))||t[0]||'';return x.length>100?x.slice(0,100).replace(/\s+\S*$/,'')+'…':x}
+function readSheet(text){
   store('bsa-read',rd.mode);S.kind='read';
-  sheet(`<div class="rd-${rd.c.theme}"><h2>How would you like to read?</h2><p class="mut">Switch any time from the top of the chapter.</p><div class="rd-opts">${Object.entries(RM).map(([k,v])=>`<button type="button" class="st" data-rmode="${k}" aria-pressed="${k===rd.mode}"><svg viewBox="0 0 58 46" aria-hidden="true">${RICON[k]}</svg><span><strong>${v[0]}</strong><small>${v[1]}</small></span></button>`).join('')}</div>${rd.c.body?`<h3 style="margin:20px 0 0;font-size:18px">Text</h3><div class="rd-opts rd-fonts">${Object.entries(RF).map(([k,v])=>`<button type="button" data-rfont="${k}" aria-pressed="${k===rd.font}" style='font-family:${v[1]}'>${v[0]}</button>`).join('')}<button type="button" data-rsize="-1" aria-label="Smaller text">A−</button><button type="button" data-rsize="1" aria-label="Larger text">A+</button></div><p class="rd-try">This is how the story will look.</p>`:''}<div class="row rd-go"><button type="button" class="btn" data-close style="flex:1">Start reading</button></div></div>`,true);
+  sheet(`<div class="rd-${rd.c.theme}"><h2>How would you like to read?</h2><p class="mut">Switch any time from the top of the chapter.</p><div class="rd-opts two">${Object.entries(RM).map(([k,v])=>`<button type="button" class="st" data-rmode="${k}" aria-pressed="${k===rd.mode}"><svg viewBox="0 0 58 46" aria-hidden="true">${RICON[k]}</svg><span><strong>${v[0]}</strong><small>${v[1]}</small></span></button>`).join('')}</div>${rd.c.body?`<h3 id="rdText" style="margin:20px 0 0;font-size:18px">Text</h3><p class="mut">Each box shows this chapter in that font and size.</p><div class="rd-opts rd-size"><button type="button" data-rsize="-1" aria-label="Smaller text">A−</button><span>Text size <b id="rdSize">${rd.fs}</b></span><button type="button" data-rsize="1" aria-label="Larger text">A+</button></div><div class="rd-opts">${Object.entries(RF).map(([k,v])=>`<button type="button" class="ft" data-rfont="${k}" aria-pressed="${k===rd.font}"><span class="rd-ft"><b>${v[0]}</b><span style='font-family:${v[1]}'>${esc(rdSample())}</span></span></button>`).join('')}</div>`:''}<div class="row rd-go"><button type="button" class="btn" data-close style="flex:1">Start reading</button></div></div>`,true);
+  if(text&&$('#rdText'))$('#rdText').scrollIntoView();
 }
 /* returns true when the tap was for the reader */
 function readTap(d){
   if(!rd.c)return false;
   if(d.rmode&&RM[d.rmode]){if(rd.mode!==d.rmode){rd.mode=d.rmode;store('bsa-read',rd.mode);rdBody();rdFonts()}return true}
-  if('ropen' in d){readSheet();return true}
+  if('ropen' in d){readSheet(true);return true}
   if(d.rstep){rdStep(+d.rstep);return true}
   if(d.rfont&&RF[d.rfont]){rd.font=d.rfont;store('bsa-font',rd.font);document.querySelectorAll('[data-rfont]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rfont===rd.font))}
-  else if(d.rsize){rd.fs=Math.min(26,Math.max(14,rd.fs+ +d.rsize));store('bsa-size',String(rd.fs))}
+  else if(d.rsize){rd.fs=Math.min(26,Math.max(14,rd.fs+ +d.rsize));store('bsa-size',String(rd.fs));if($('#rdSize'))$('#rdSize').textContent=rd.fs}
   else return false;
   rdVars();rdDraw();rdFonts();return true;
 }
