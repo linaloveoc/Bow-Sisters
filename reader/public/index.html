@@ -55,6 +55,7 @@ main{padding-bottom:48px}
 .hero .back{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-decoration:none}
 .badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--teal);color:#0e0b12}
 .badge.au{background:var(--red);color:#fff}
+.lk{width:1em;height:1em;flex:none;vertical-align:-.12em}.badge.lkd{background:#f3eef6;color:#141a33}.lkbox{max-width:560px;margin:8px auto 0;padding:24px 20px;border-radius:18px;border:2px dashed var(--line);background:var(--card);text-align:center}.lkbox>.lk{font-size:34px;color:var(--teal)}.lkbox p{color:var(--mut);margin:6px 0 0}.story .badge.lkd,.chs .lk{margin-right:2px}
 .hero .badge{background:rgb(255 255 255/.85);color:#141a33}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chips span{font-size:13px;padding:3px 10px;border-radius:99px;background:rgb(255 255 255/.5);font-weight:700}
@@ -325,7 +326,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const col=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:'#9a90a8';
 const fg=c=>{const n=parseInt(col(c).slice(1),16),L=(0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255))/255;return L>0.62?'#141a33':'#fff'};
 const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
-const okImg=s=>typeof s==='string'&&(/^\/content\/media\/[A-Za-z0-9._-]+$/.test(s)||/^\/api\/img\?p=img\/[A-Za-z0-9-]+\.(jpg|png|webp|gif)$/.test(s));
+const okImg=s=>typeof s==='string'&&(/^blob:/.test(s)||/^\/content\/media\/[A-Za-z0-9._-]+$/.test(s)||/^\/api\/img\?p=img\/[A-Za-z0-9-]+\.(jpg|png|webp|gif)$/.test(s));
 const thumb=s=>/^\/content\/media\/[^/]+$/.test(s)?s.replace('/content/media/','/content/media/thumb/'):s;
 const RX=['💝','😭','🔥','😂','😱','⭐'];
 const COLORS=['#d61f3c','#4fb8c6','#ff7a8a','#9fe3ea','#f2c14e','#b08cff','#7cb342','#ff7a45'];
@@ -347,6 +348,37 @@ const KL={text:['Chapters','Chapter'],comic:['Comics','Comic'],image:['Images','
 const kindOf=c=>KL[c.kind]?c.kind:(plain(c.body).split(/\s+/).length>300||!(c.images||[]).length?'text':'comic');
 const arcFind=id=>{for(const s of A.stories){const r=(s.arcs||[]).find(x=>x.id===id);if(r)return {s,r}}return null};
 const arcOf=(s,c)=>(s.arcs||[]).find(r=>r.id===c.arcId);
+/* locked entries arrive from the archive as markers with no text or pictures */
+const LK='<svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 10V7a5 5 0 0 1 10 0v3h1a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zm2.4 0h5.2V7a2.6 2.6 0 0 0-5.2 0z"/></svg>';
+const chLk=(s,c)=>!!c.locked;
+/* private links (#share-<id>.<key>): the key opens encrypted copies in /content/locked/ and is never sent to the server */
+let pass='',passDone='',opened=false;try{pass=sessionStorage.getItem('bsa-pass')||''}catch{}
+async function unseal(name,k){
+  const r=await fetch('/content/locked/'+name+'.bin',{cache:'no-cache'});if(!r.ok)throw new Error('missing');
+  const b=new Uint8Array(await r.arrayBuffer()),ck=await crypto.subtle.importKey('raw',new Uint8Array(k.match(/../g).map(x=>parseInt(x,16))),'AES-GCM',false,['decrypt']);
+  return crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},ck,b.subarray(12));
+}
+const unsealJson=async(n,k)=>JSON.parse(new TextDecoder().decode(await unseal(n,k)));
+const unsealPic=async([n,k])=>{try{return URL.createObjectURL(new Blob([await unseal('i-'+n,k)],{type:'image/jpeg'}))}catch{return ''}};
+async function openPass(){
+  if(!pass||!S.ready||key||passDone===pass)return;passDone=pass;S.passBad=0;S.opening=1;draw();
+  const at=pass.lastIndexOf('.'),id=pass.slice(0,at),h=arcFind(id)||chapter(id),s=story(id)||(h&&h.s);
+  try{
+    if(!s)throw new Error('gone');
+    const g=await unsealJson('r-'+id,pass.slice(at+1));opened=true;
+    if(g.story)delete s.locked;
+    for(const x of g.arcs||[]){const r=(s.arcs||[]).find(y=>y.id===x.id);if(r){r.title=x.title;r.summary=x.summary;delete r.locked}}
+    if(g.gallery)s.gz=g.gallery;
+    await Promise.all((g.ch||[]).map(async([cid,k])=>{const c=(s.chapters||[]).find(y=>y.id===cid);if(!c)return;try{const d=await unsealJson('c-'+cid,k);c.title=d.title;c.body=d.body;c.lz=d.images;delete c.locked}catch{}}));
+  }catch{S.passBad=1}
+  S.opening=0;draw();
+}
+/* pictures in opened parts are decrypted when a page needs them */
+const here=()=>S.r.v+'-'+S.r.id;
+async function needPics(c){const at=here();c.wait=1;c.images=(await Promise.all(c.lz.map(unsealPic))).filter(Boolean);c.wait=0;c.tried=1;if(here()===at)draw()}
+async function needGal(s){const at=here(),g=s.gz;delete s.gz;s.gallery=(await Promise.all(g.map(async([n,k,caption])=>({src:await unsealPic([n,k]),caption})))).filter(x=>x.src);if(here()===at)draw()}
+async function needCovers(cs){const l=cs.filter(c=>c.lz&&c.lz.length&&!c.cv&&!(c.images||[]).length);if(!l.length)return;const at=here();await Promise.all(l.map(async c=>{c.cv=await unsealPic(c.lz[0])||'-'}));if(here()===at)draw()}
+const lkBadge=o=>o.locked?` <span class="badge lkd">${LK} Locked</span>`:'';
 const inArc=(s,id)=>(s.chapters||[]).filter(c=>c.arcId===id&&arcOf(s,c));
 /* an arc with coll holds other stories (arcs whose parent is its id); links = comics shown in a story as well as in their own place */
 const parentOf=(s,r)=>r&&r.parent?(s.arcs||[]).find(x=>x.id===r.parent)||null:null;
@@ -406,7 +438,8 @@ let adult=load('bsa-18')==='yes';
 let focus='';try{focus=sessionStorage.getItem('bsa-focus')||''}catch{}
 /* a share link holds readers to one universe (story id) or to one story inside it (arc id) */
 const focusArc=()=>focus&&!key&&!story(focus)?arcFind(focus):null;
-const focusOk=(v,id)=>{if(v==='author')return true;const h=focusArc(),a=v==='arc'?arcFind(id):null,c=v==='c'?chapter(id):null;
+const focusCh=()=>focus&&!key&&!story(focus)&&!arcFind(focus)?chapter(focus):null;
+const focusOk=(v,id)=>{if(v==='author')return true;if(focusCh())return v==='c'&&id===focus;const h=focusArc(),a=v==='arc'?arcFind(id):null,c=v==='c'?chapter(id):null;
   if(!h)return (v==='s'&&id===focus)||(!!a&&a.s.id===focus)||(!!c&&c.s.id===focus);
   if(a)return id===focus||(a.s===h.s&&a.r.parent===focus);
   if(!c||c.s!==h.s)return false;
@@ -426,7 +459,7 @@ function drawStories(fid,v=S.r.v){
   box.innerHTML=html||(q?'<p class="empty">No stories match that search.</p>':'<p class="empty">No stories yet.</p>');
 }
 const ocCard=o=>`<a class="card" href="#oc-${esc(o.id)}">${pic(o.art,fcol(o.fandomId),o.name)}<strong>${esc(o.name)}</strong><span>${esc(o.role||'')}</span></a>`;
-const storyCard=s=>{const n=topArcs(s).length,ks=kindSum(s.chapters||[]),gn=(s.gallery||[]).length,meta=[n?`${n} stor${n===1?'y':'ies'}`:'',ks,gn?`${gn} gallery image${gn===1?'':'s'}`:''].filter(Boolean).join(' · ')||'Nothing to read yet',b=plain(s.summary);return `<a class="story" href="#s-${esc(s.id)}">${pic(s.cover,fcol(s.fandomId),s.title)}<div><span class="badge ${s.kind==='canon'?'':'au'}">${s.kind==='canon'?'Canon':'AU'}</span>${s.nsfw?' <span class="badge" style="background:#141a33;color:#fff">18+</span>':''}<strong>${esc(s.title)}</strong>${b?`<p>${esc(b)}</p>`:''}${(s.ocIds||[]).length?`<div class="schips">${s.ocIds.map(oc).filter(Boolean).map(o=>`<span>${esc(o.name)}</span>`).join('')}</div>`:''}<small>${meta}</small></div></a>`};
+const storyCard=s=>{const n=s.locked?0:topArcs(s).length,ks=s.locked?'':kindSum(s.chapters||[]),gn=(s.gallery||[]).length,meta=[n?`${n} stor${n===1?'y':'ies'}`:'',ks,gn?`${gn} gallery image${gn===1?'':'s'}`:''].filter(Boolean).join(' · ')||(s.locked?'Coming soon':'Nothing to read yet'),b=plain(s.summary);return `<a class="story" href="#s-${esc(s.id)}">${pic(s.cover,fcol(s.fandomId),s.title)}<div><span class="badge ${s.kind==='canon'?'':'au'}">${s.kind==='canon'?'Canon':'AU'}</span>${s.nsfw?' <span class="badge" style="background:#141a33;color:#fff">18+</span>':''}${lkBadge(s)}<strong>${esc(s.title)}</strong>${b?`<p>${esc(b)}</p>`:''}${(s.ocIds||[]).length?`<div class="schips">${s.ocIds.map(oc).filter(Boolean).map(o=>`<span>${esc(o.name)}</span>`).join('')}</div>`:''}<small>${meta}</small></div></a>`};
 const duo=(first,label)=>{const o=A.ocs.find(x=>(x.name||'').split(/\s+/)[0].toLowerCase()===first);return o?`<a href="#oc-${esc(o.id)}">${label}</a>`:`<span>${label}</span>`};
 const eb=(act,label,cls='btn ghost sm',extra='')=>key?`<button class="${cls}" data-act="${act}" ${extra}>${label}</button>`:'';
 
@@ -437,9 +470,11 @@ function draw(){
   if(S.err){m.innerHTML='<div class="wrap empty"><h2>Couldn’t load the archive</h2><p>Check your connection and refresh.</p></div>';return}
   if(!S.ready){m.innerHTML='<p class="empty">Loading the archive…</p>';return}
   const brand=$('.top .wrap>a');if(brand)brand.setAttribute('href',focus&&!key?'#share-'+focus:'#home');
-  if(focus&&!key&&(story(focus)||arcFind(focus))&&!focusOk(v,id)){S.r={v:story(focus)?'s':'arc',id:focus};return draw()}
+  if(v==='s'&&!story(id)&&(arcFind(id)||chapter(id))){S.r={v:arcFind(id)?'arc':'c',id};if(S.r.v==='c'&&!load('bsa-read'))S.ask=1;return draw()}
+  if(focus&&!key&&(story(focus)||arcFind(focus)||chapter(focus))&&!focusOk(v,id)){S.r={v:story(focus)?'s':arcFind(focus)?'arc':'c',id:focus};return draw()}
   const gated=v==='s'?story(id):v==='arc'&&arcFind(id)?arcFind(id).s:v==='c'&&chapter(id)?chapter(id).s:null;
   if(gated&&!canSee(gated))return gatePage(gated);
+  if(gated){const c=v==='c'?chapter(id).c:null,r=v==='arc'?arcFind(id).r:c?arcOf(gated,c):null;if((c||(v==='arc'?r:gated)).locked)return lockPage(gated,r,c)}
   if(v==='s'&&story(id))return storyPage(id);
   if(v==='arc'&&arcFind(id))return arcPage(id);
   if(v==='c'&&chapter(id))return chapterPage(id);
@@ -448,6 +483,16 @@ function draw(){
   if(v==='guide')return guidePage();
   if(v==='author')return authorPage();
   homePage();
+}
+
+function lockPage(s,r,c){
+  S.talk=null;rd.c=null;
+  if(S.opening){$('#main').innerHTML='<p class="empty">Opening your private link…</p>';return}
+  const f=fandom(s.fandomId)||{},w=s.locked?'universe':r&&r.locked?'story':KL[kindOf(c)][1].toLowerCase(),t=s.locked?s.title:r&&r.locked?r.title:c.title||KL[kindOf(c)][1];
+  const par=r&&parentOf(s,r),up=s.locked?[(s.nsfw?'ns-':'aus-')+s.fandomId,(f.name||'All')+' stories']:r&&r.locked?(par&&!par.locked?['arc-'+par.id,par.title]:['s-'+s.id,s.title]):r?['arc-'+r.id,r.title]:['s-'+s.id,s.title];
+  const i=up[0].indexOf('-'),ok=!focus||key||focusOk(up[0].slice(0,i),up[0].slice(i+1));
+  $('#main').innerHTML=hero(f.color,`${ok?`<a class="back" href="#${esc(up[0])}">← ${esc(up[1])}</a>`:''}<h1>${esc(t||'Locked')}</h1>${s.locked&&s.summary?`<div class="rich" style="max-width:62ch;margin-top:8px;font-weight:500">${rich(s.summary)}</div>`:''}`)+
+  `<div class="wrap sec"><div class="lkbox">${LK}<h2 style="margin-top:8px">This ${w} is locked</h2><p>${key?'Unlock it in your Claude archive to open it to readers.':S.passBad?'This private link isn’t working. It may have been replaced, or the website may still be updating. Try again in an hour, or ask for a new link.':'It isn’t open to readers yet. Check back soon.'}</p></div></div>`;
 }
 
 function homePage(){
@@ -518,17 +563,18 @@ function ocPage(id){
 }
 
 function storyPage(id){
-  const s=story(id),f=fandom(s.fandomId)||{},chs=s.chapters||[],arcs=topArcs(s),loose=looseOf(s),g=(s.gallery||[]).filter(x=>okImg(x.src));
+  const s=story(id),f=fandom(s.fandomId)||{},chs=s.chapters||[],arcs=topArcs(s),loose=looseOf(s),g=(s.gallery||[]).filter(x=>okImg(x.src)),first=chs.find(c=>!chLk(s,c));
+  if(s.gz)needGal(s);
   const fm=focus===s.id&&!key;
-  $('#main').innerHTML=hero(f.color,`${fm?'':`<a class="back" href="#${s.nsfw?'ns':'aus'}-${esc(s.fandomId)}">← ${esc(f.name||'All')} stories</a>`}<div style="margin-top:6px"><span class="badge">${s.kind==='canon'?'Canon':'AU'}</span>${s.nsfw?' <span class="badge" style="background:#141a33;color:#fff">18+</span>':''}</div><h1>${esc(s.title)}</h1>${s.summary?`<div class="rich" style="max-width:62ch;margin-top:8px;font-weight:500">${rich(s.summary)}</div>`:''}${(s.ocIds||[]).length?`<div class="chips">${s.ocIds.map(oc).filter(Boolean).map(o=>fm?`<span style="font-size:13px;padding:3px 10px;border-radius:99px;background:rgb(255 255 255/.5);font-weight:700">${esc(o.name)}</span>`:`<a href="#oc-${esc(o.id)}" style="font-size:13px;padding:3px 10px;border-radius:99px;background:rgb(255 255 255/.5);font-weight:700;text-decoration:none">${esc(o.name)}</a>`).join('')}</div>`:''}<div class="row">${chs.length?`<a class="btn light" href="#c-${esc(chs[0].id)}">Start reading</a>`:''}<button class="btn light" data-share="${esc(s.id)}">↗ Share</button>${key?'<button class="btn edit sm" data-act="editS">✎ Edit story</button>':''}</div>`)+
+  $('#main').innerHTML=hero(f.color,`${fm?'':`<a class="back" href="#${s.nsfw?'ns':'aus'}-${esc(s.fandomId)}">← ${esc(f.name||'All')} stories</a>`}<div style="margin-top:6px"><span class="badge">${s.kind==='canon'?'Canon':'AU'}</span>${s.nsfw?' <span class="badge" style="background:#141a33;color:#fff">18+</span>':''}</div><h1>${esc(s.title)}</h1>${s.summary?`<div class="rich" style="max-width:62ch;margin-top:8px;font-weight:500">${rich(s.summary)}</div>`:''}${(s.ocIds||[]).length?`<div class="chips">${s.ocIds.map(oc).filter(Boolean).map(o=>fm?`<span style="font-size:13px;padding:3px 10px;border-radius:99px;background:rgb(255 255 255/.5);font-weight:700">${esc(o.name)}</span>`:`<a href="#oc-${esc(o.id)}" style="font-size:13px;padding:3px 10px;border-radius:99px;background:rgb(255 255 255/.5);font-weight:700;text-decoration:none">${esc(o.name)}</a>`).join('')}</div>`:''}<div class="row">${first?`<a class="btn light" href="#c-${esc(first.id)}">Start reading</a>`:''}<button class="btn light" data-share="${esc(s.id)}">↗ Share</button>${key?'<button class="btn edit sm" data-act="editS">✎ Edit story</button>':''}</div>`)+
   `<div class="wrap sec"><h2>Stories</h2>${arcs.length?`<div class="stories">${arcs.map((r,i)=>arcCard(s,r,i)).join('')}</div>`:''}${loose.length?`${arcs.length?'<h3>More</h3>':''}${['text','comic','image'].map(k=>[k,loose.filter(c=>kindOf(c)===k)]).filter(x=>x[1].length).map(([k,l])=>`<h3>${KL[k][0]}</h3>${entryList(k,l)}`).join('')}`:''}${!arcs.length&&!loose.length?'<p class="mut">No stories yet.</p>':''}${key?`<div class="tools" style="margin-top:12px"><button class="btn" data-act="addArc">+ Add story</button>${arcs.length?'':'<button class="btn ghost" data-act="addCh">+ Add chapter or comic</button>'}</div>`:''}</div>
   <div class="wrap sec"><h2>Gallery</h2>${g.length?`<div class="gal">${g.map((x,i)=>`<button data-gimg="${i}" aria-label="Open image ${i+1}"><img src="${esc(thumb(x.src))}" alt="${esc(x.caption||'')}" loading="lazy"></button>`).join('')}</div>`:'<p class="mut">No images yet.</p>'}${key?`<div class="tools" style="margin-top:12px"><label class="upl">+ Add images<input type="file" id="galUp" accept="image/*" multiple hidden></label></div><p class="msg" id="fmsg" role="status"></p>`:''}</div>`;
 }
 
 /* word counts are for the author only */
-const chMeta=c=>{const n=(c.images||[]).length,w=!key?0:(String(c.body||'').replace(/<[^>]+>/g,m=>/^<\/?(p|br)/i.test(m)?' ':'').match(/\S+/g)||[]).length;return [n?n+(kindOf(c)==='comic'?' page':' image')+(n===1?'':'s'):'',w?w.toLocaleString('en-US')+' word'+(w===1?'':'s'):''].filter(Boolean).join(' · ')};
-const entryList=(k,l,note)=>k==='text'?`<ol class="chs">${l.map((c,i)=>`<li><a href="#c-${esc(c.id)}"><b>${i+1}</b><span>${esc(c.title||'Chapter '+(i+1))}${chMeta(c)?`<small>${chMeta(c)}</small>`:''}</span></a></li>`).join('')}</ol>`:`<div class="grid">${l.map((c,i)=>`<a class="card" href="#c-${esc(c.id)}">${pic((c.images||[])[0],'#4fb8c6',c.title)}<strong>${esc(c.title||KL[k][1]+' '+(i+1))}</strong><span>${chMeta(c)}</span>${note&&note(c)?`<span>${esc(note(c))}</span>`:''}</a>`).join('')}</div>`;
-const arcCard=(s,r,i)=>{const cs=allIn(s,r),ks=kidsOf(s,r.id),cv=cs.find(c=>(c.images||[]).length);return `<a class="story" href="#arc-${esc(r.id)}">${pic(cv?cv.images[0]:null,fcol(s.fandomId),r.title)}<div><span class="badge">Story ${i+1}</span><strong>${esc(r.title||'Untitled story')}</strong>${r.summary?`<p>${esc(r.summary)}</p>`:''}<small>${[ks.length?nSt(ks.length):'',kindSum(cs)].filter(Boolean).join(' · ')||'Nothing to read yet'}</small></div></a>`};
+const chMeta=c=>{if(c.locked)return 'Locked';const n=(c.lz||c.images||[]).length,w=!key?0:(String(c.body||'').replace(/<[^>]+>/g,m=>/^<\/?(p|br)/i.test(m)?' ':'').match(/\S+/g)||[]).length;return [n?n+(kindOf(c)==='comic'?' page':' image')+(n===1?'':'s'):'',w?w.toLocaleString('en-US')+' word'+(w===1?'':'s'):''].filter(Boolean).join(' · ')};
+const entryList=(k,l,note)=>k==='text'?`<ol class="chs">${l.map((c,i)=>`<li><a href="#c-${esc(c.id)}"><b>${i+1}</b><span>${esc(c.title||'Chapter '+(i+1))}${chMeta(c)?`<small>${c.locked?LK+' ':''}${chMeta(c)}</small>`:''}</span></a></li>`).join('')}</ol>`:`<div class="grid">${l.map((c,i)=>`<a class="card" href="#c-${esc(c.id)}">${pic((c.images||[])[0]||c.cv,'#4fb8c6',c.title)}<strong>${esc(c.title||KL[k][1]+' '+(i+1))}</strong><span>${c.locked?LK+' ':''}${chMeta(c)}</span>${note&&note(c)?`<span>${esc(note(c))}</span>`:''}</a>`).join('')}</div>`;
+const arcCard=(s,r,i)=>{const cs=allIn(s,r),ks=kidsOf(s,r.id),cv=cs.find(c=>(c.images||[]).length||c.cv);return `<a class="story" href="#arc-${esc(r.id)}">${pic(cv?(cv.images||[])[0]||cv.cv:null,fcol(s.fandomId),r.title)}<div><span class="badge">Story ${i+1}</span>${lkBadge(r)}<strong>${esc(r.title||'Untitled story')}</strong>${r.summary?`<p>${esc(r.summary)}</p>`:''}<small>${r.locked?'Coming soon':[ks.length?nSt(ks.length):'',kindSum(cs)].filter(Boolean).join(' · ')||'Nothing to read yet'}</small></div></a>`};
 function arcPage(id){
   S.from=id;
   const {s,r}=arcFind(id),f=fandom(s.fandomId)||{},par=parentOf(s,r),coll=!par&&isColl(s,r),kids=kidsOf(s,id),cs=coll?allIn(s,r):shownIn(s,r),by=k=>k==='story'?kids:cs.filter(c=>kindOf(c)===k),arcs=sibsOf(s,r),ai=arcs.indexOf(r),up=par?'arc-'+par.id:'s-'+s.id,only=!!focusArc()&&focus===id;
@@ -538,6 +584,7 @@ function arcPage(id){
   const tab=k=>`<button type="button" data-arctab="${k}" ${t===k?'aria-current="page"':''}>${lab(k)} <span style="opacity:.6;margin-left:6px">${by(k).length}</span></button>`;
   const note=c=>{const w=coll?kids.filter(k=>holds(k,c)).map(k=>k.title):[];return w.length?'In: '+w.join(', '):''};
   const loose=coll?cs.filter(c=>c.arcId===id&&kindOf(c)==='text'):[];
+  needCovers(t==='story'?kids.map(k=>shownIn(s,k).find(c=>c.lz&&c.lz.length)).filter(Boolean):list.filter(c=>kindOf(c)!=='text'));
   let body;
   if(t==='story')body=(kids.length?`<div class="stories">${kids.map((k,i)=>arcCard(s,k,i)).join('')}</div>`:'<p class="empty">No stories here yet.</p>')+(loose.length?`<h3>${kids.length?'More chapters':'Chapters'}</h3>${entryList('text',loose)}`:'');
   else body=list.length?entryList(t,list,note):`<p class="empty">No ${KL[t][0].toLowerCase()} ${coll?'here':'in this story'} yet.</p>`;
@@ -674,12 +721,13 @@ document.addEventListener('input',e=>{if(e.target.id==='rdRange')rdJump(+e.targe
 let rdW=innerWidth;addEventListener('resize',()=>{if(innerWidth!==rdW){rdW=innerWidth;rdDraw()}});
 
 function chapterPage(id){
-  const {s,c}=chapter(id),via=(s.arcs||[]).find(x=>x.id===S.from&&(x.links||[]).includes(id)),r=via||arcOf(s,c),k=kindOf(c),chs=r?shownIn(s,r).filter(x=>kindOf(x)===k):groupOf(s,c),i=chs.indexOf(c),prev=chs[i-1],next=chs[i+1],f=fandom(s.fandomId)||{},back=r?'#arc-'+esc(r.id):'#s-'+esc(s.id);
+  if(chapter(id).c.lz&&chapter(id).c.lz.length&&!(chapter(id).c.images||[]).length&&!chapter(id).c.tried){const c=chapter(id).c;$('#main').innerHTML='<p class="empty">Opening the pictures…</p>';if(!c.wait)needPics(c);return}
+  const solo=!!focusCh(),{s,c}=chapter(id),via=(s.arcs||[]).find(x=>x.id===S.from&&(x.links||[]).includes(id)),r=via||arcOf(s,c),k=kindOf(c),chs=r?shownIn(s,r).filter(x=>kindOf(x)===k):groupOf(s,c),i=chs.indexOf(c),un=x=>x&&!solo&&!chLk(s,x)?x:undefined,prev=un(chs[i-1]),next=un(chs[i+1]),f=fandom(s.fandomId)||{},back=solo?'#c-'+esc(id):r?'#arc-'+esc(r.id):'#s-'+esc(s.id);
   if(r)S.arcTab={id:r.id,k};
   rd.c={id,k,theme:rdTheme(f),story:s.title||'',title:c.title||KL[k][1]+' '+(i+1),pos:`${KL[k][1]} ${i+1} of ${chs.length}`,imgs:(c.images||[]).filter(okImg),body:c.body?rich(c.body):'',next,back};
   rd.c.orig=`<article class="wrap read">${(c.images||[]).filter(okImg).map((x,j)=>`<img class="cpage" src="${esc(x)}" alt="${k==='comic'?'Page':'Image'} ${j+1}" loading="lazy">`).join('')}${c.body?`<div class="rich">${rich(c.body)}</div>`:''}${!c.body&&!(c.images||[]).length?'<p class="mut">This chapter is empty.</p>':''}</article>`;
   rd.frac=+marks[id]||0;
-  $('#main').innerHTML=hero(f.color,`<a class="back" href="${back}">← ${esc(r?r.title:s.title)}</a><p style="margin:0">${KL[k][1]} ${i+1} of ${chs.length}</p><h1 style="font-size:clamp(28px,6vw,44px)">${esc(c.title||KL[k][1]+' '+(i+1))}</h1>${key?'<div class="tools"><button class="btn edit sm" data-act="editCh">✎ Edit chapter</button></div>':''}`)+
+  $('#main').innerHTML=hero(f.color,`${solo?`<p style="margin:0;font-weight:700">${esc(s.title)}</p>`:`<a class="back" href="${back}">← ${esc(r?r.title:s.title)}</a>`}<p style="margin:0">${KL[k][1]} ${i+1} of ${chs.length}</p><h1 style="font-size:clamp(28px,6vw,44px)">${esc(c.title||KL[k][1]+' '+(i+1))}</h1>${key?'<div class="tools"><button class="btn edit sm" data-act="editCh">✎ Edit chapter</button></div>':''}`)+
   `${rdBar()}<div id="rdBody"></div>
   <section class="wrap talk"><h2>Reactions</h2><div class="reacts" id="reacts"></div><p class="mut" id="rMsg" role="status" style="margin-top:6px"></p>
   <h2 style="margin-top:26px">Comments</h2><div id="clist"><p class="mut">Loading comments…</p></div>
@@ -687,7 +735,7 @@ function chapterPage(id){
   <label for="cText">Comment</label><textarea id="cText" maxlength="2000" rows="3" placeholder="What did you think of this chapter?" required>${esc(S.cdraft)}</textarea>
   <div class="hp" aria-hidden="true"><label for="cWeb">Website</label><input id="cWeb" tabindex="-1" autocomplete="off"></div>
   <div class="row" style="margin-top:12px"><button class="btn" type="submit">Post comment</button></div><p class="mut" id="cMsg" role="status" style="margin-top:8px"></p></form></section>
-  <div class="wrap"><div class="pager">${prev?`<a class="btn ghost" href="#c-${esc(prev.id)}">← ${esc(prev.title||'Previous')}</a>`:'<span></span>'}${next?`<a class="btn" href="#c-${esc(next.id)}">${esc(next.title||'Next')} →</a>`:`<a class="btn" href="${back}">Back to story</a>`}</div></div>`;
+  <div class="wrap"><div class="pager">${prev?`<a class="btn ghost" href="#c-${esc(prev.id)}">← ${esc(prev.title||'Previous')}</a>`:'<span></span>'}${next?`<a class="btn" href="#c-${esc(next.id)}">${esc(next.title||'Next')} →</a>`:solo?'':`<a class="btn" href="${back}">Back to story</a>`}</div></div>`;
   rdBody();rdFonts();
   S.talk={ch:id,comments:null,reactions:{}};drawTalk();fetchTalk(id);
   if(S.ask){S.ask=0;readSheet()}
@@ -742,6 +790,7 @@ function drawTalk(){
 /* ---------- saving the archive ---------- */
 const clone=o=>JSON.parse(JSON.stringify(o));
 async function saveAll(next,msg='Saved'){
+  if(opened){location.reload();return false} /* never save opened locked parts back to the public copy */
   say('Saving…');
   try{
     const r=await fetch('/api/archive',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,rev,data:next})});
@@ -875,7 +924,7 @@ document.addEventListener('submit',async e=>{
   }
   if(t.id==='kForm'){
     const k=$('#kIn').value.trim(),m=$('#kMsg');m.textContent='Checking…';
-    try{const j=await api({action:'check',key:k});if(!j.ok)throw new Error('That key doesn’t match');key=k;try{sessionStorage.setItem('bsa-key',k)}catch{}draw()}
+    try{const j=await api({action:'check',key:k});if(!j.ok)throw new Error('That key doesn’t match');key=k;try{sessionStorage.setItem('bsa-key',k)}catch{}if(opened){location.reload();return}draw()}
     catch(err){m.textContent=err.message}
     return;
   }
@@ -883,8 +932,8 @@ document.addEventListener('submit',async e=>{
   if(t.id==='fForm'){const name=$('#a_name').value.trim();if(!name)return;const color=(document.querySelector('[name=col]:checked')||{}).value||COLORS[0];const id=d.id||uid();const i=next.fandoms.findIndex(x=>x.id===id),v={...d,id,name,color};i<0?next.fandoms.push(v):next.fandoms[i]=v;if(await saveAll(next)){close();go('an-'+id)}}
   if(t.id==='ocForm'){readOC();if(!d.name)return;const id=d.id||uid();d.rels=d.rels.filter(r=>r.id);const v={...d,id},i=next.ocs.findIndex(x=>x.id===id);i<0?next.ocs.push(v):next.ocs[i]=v;if(await saveAll(next)){close();go('oc-'+id)}}
   if(t.id==='sForm'){readS();if(!d.title)return;const id=d.id||uid();const old=next.stories.find(x=>x.id===id);const v={...d,id,chapters:old?old.chapters:[],gallery:old?old.gallery:[]};const i=next.stories.findIndex(x=>x.id===id);i<0?next.stories.push(v):next.stories[i]=v;if(await saveAll(next)){close();go('s-'+id)}}
-  if(t.id==='chForm'){readCh();const s=next.stories.find(x=>x.id===d.sid);if(!s)return;const id=d.id||uid();const v={id,arcId:d.arcId||'',kind:d.kind,title:d.title,body:d.body,images:d.images};s.chapters=(s.chapters||[]).filter(c=>c.id!==id);const g=groupOf(s,v),at=g[d.pos];s.chapters.splice(at?s.chapters.indexOf(at):g.length?s.chapters.indexOf(g[g.length-1])+1:s.chapters.length,0,v);if(await saveAll(next)){close();go('c-'+id)}}
-  if(t.id==='arcForm'){const s=next.stories.find(x=>x.id===d.sid),title=$('#r_title').value.trim();if(!s||!title)return;const id=d.id||uid(),v={id,title,summary:$('#r_sum').value.trim()};s.arcs=s.arcs||[];const i=s.arcs.findIndex(x=>x.id===id);for(const k of ['parent','coll','links']){const x=i<0?d[k]:s.arcs[i][k];if(x)v[k]=x}i<0?s.arcs.push(v):s.arcs[i]=v;if(await saveAll(next)){close();go('arc-'+id)}}
+  if(t.id==='chForm'){readCh();const s=next.stories.find(x=>x.id===d.sid);if(!s)return;const id=d.id||uid();const v={id,arcId:d.arcId||'',kind:d.kind,title:d.title,body:d.body,images:d.images};if(d.locked)v.locked=true;s.chapters=(s.chapters||[]).filter(c=>c.id!==id);const g=groupOf(s,v),at=g[d.pos];s.chapters.splice(at?s.chapters.indexOf(at):g.length?s.chapters.indexOf(g[g.length-1])+1:s.chapters.length,0,v);if(await saveAll(next)){close();go('c-'+id)}}
+  if(t.id==='arcForm'){const s=next.stories.find(x=>x.id===d.sid),title=$('#r_title').value.trim();if(!s||!title)return;const id=d.id||uid(),v={id,title,summary:$('#r_sum').value.trim()};s.arcs=s.arcs||[];const i=s.arcs.findIndex(x=>x.id===id);for(const k of ['parent','coll','links','locked']){const x=i<0?d[k]:s.arcs[i][k];if(x)v[k]=x}i<0?s.arcs.push(v):s.arcs[i]=v;if(await saveAll(next)){close();go('arc-'+id)}}
   if(t.id==='phForm'){const x=(next.fandoms.find(f=>f.id===S.r.id).photos||[]).find(p=>p.src===d.src);if(!x)return;x.caption=$('#ph_cap').value.trim();if(await saveAll(next)){close();draw()}}
   if(t.id==='evForm'){readEv();if(!d.title)return;const id=d.id||uid();const v={...d,id},i=next.events.findIndex(x=>x.id===id);i<0?next.events.push(v):next.events[i]=v;if(await saveAll(next)){close();go('tl-'+d.fandomId)}}
   if(t.id==='imgForm'){const s=next.stories.find(x=>x.id===S.r.id),g=s.gallery.filter(x=>okImg(x.src));g[d.i].caption=$('#i_cap').value.trim();if(await saveAll(next)){close();draw()}}
@@ -990,7 +1039,7 @@ document.addEventListener('paste',e=>{
 /* ---------- routing and loading ---------- */
 const VIEWS=['gal','arc','s','c','an','aus','tl','oc','ns'];
 let was=null;
-function route(){let h=location.hash.slice(1);if(h.startsWith('share-')){focus=h.slice(6);try{sessionStorage.setItem('bsa-focus',focus)}catch{}h='s-'+focus}const i=h.indexOf('-'),v=i<0?h:h.slice(0,i);S.jump=null;if(h==='author'||h==='guide')S.r={v:h};else if(i>0&&VIEWS.includes(v))S.r={v,id:h.slice(i+1)};else if(!h||h==='home')S.r={v:'home'};else{S.r={v:'guide'};S.jump=h}if(S.r.v!=='c'){S.talk=null;rd.c=null;S.ask=0}else if(was!=='c'&&(was!==null||!load('bsa-read')))S.ask=1;was=S.r.v;close();const j=S.jump;draw();if(!j)scrollTo(0,0)}
+function route(){let h=location.hash.slice(1);if(h.startsWith('share-')){focus=h.slice(6);const m=/^(.+)\.([0-9a-f]{32})$/.exec(focus);pass=m?focus:'';if(m)focus=m[1];try{sessionStorage.setItem('bsa-focus',focus);sessionStorage.setItem('bsa-pass',pass)}catch{}h='s-'+focus}const i=h.indexOf('-'),v=i<0?h:h.slice(0,i);S.jump=null;if(h==='author'||h==='guide')S.r={v:h};else if(i>0&&VIEWS.includes(v))S.r={v,id:h.slice(i+1)};else if(!h||h==='home')S.r={v:'home'};else{S.r={v:'guide'};S.jump=h}if(S.r.v!=='c'){S.talk=null;rd.c=null;S.ask=0}else if(was!=='c'&&(was!==null||!load('bsa-read')))S.ask=1;was=S.r.v;close();const j=S.jump;draw();if(!j)scrollTo(0,0);openPass()}
 addEventListener('hashchange',route);
 route();
 const getJson=u=>fetch(u,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
@@ -998,7 +1047,7 @@ Promise.all([getJson('/api/archive').then(a=>a||getJson('/content/archive.json')
   if(!a){S.err=1;draw();return}
   for(const k of ['fandoms','ocs','events','stories','guide'])A[k]=Array.isArray(a[k])?a[k]:[];rev=+a.rev||0;
   if(c&&typeof c.body==='string')C={nav:Array.isArray(c.nav)?c.nav:[],intro:c.intro||'',body:c.body,extra:Array.isArray(c.extra)?c.extra:[]};
-  S.ready=1;draw();
+  S.ready=1;draw();openPass();
 });
 }
 </script>

@@ -9,6 +9,7 @@ Public reading site for the Bow Sisters Archive. It lives in this folder so the 
 - **Gallery tab** on each anime: photos uploaded to the archive's Gallery tab (`photos` on each anime), character art and story images. NSFW stories are left out.
 - **Story order and the NSFW section** come from the Claude archive on each sync; for stories never ordered there, the order set on the website is kept.
 - **NSFW stories** need readers to confirm they are 18+ (a date-of-birth check kept in their browser). Share links (`#share-<id>`) keep readers on that one universe, or on one story inside it when the id is an arc's.
+- **Locks**: a universe, story or chapter locked in the Claude archive shows a "locked" notice here. `tools/archive-sync.mjs` leaves its text and pictures out of `archive.json` and `media/`, since this repo and `public/` can be read by anyone, and writes them encrypted to `public/content/locked/`. A private link from the archive (`#share-<id>.<key>`) carries the key, and the reader's browser decrypts them. Lock and unlock only in the archive.
 - **The website's author mode**: signing in at `#author` with the `ADMIN_KEY` environment variable shows edit buttons on every page. Edits are saved to Vercel Blob (`api/archive.js`, images through `api/img.js`).
 - **Character guide**: edited in the Claude archive and copied in each sync (`guide` in `archive.json`). Until the first sync with a guide, `build.mjs` builds it from the original Bow-Sisters page (`../index.html`) instead.
 
