@@ -61,6 +61,8 @@ const arcsOf=a=>{const all=(a.arcs||[]).filter(r=>r&&r.id).slice().sort((x,y)=>(
 const parentArc=(a,r)=>r&&r.parent?(a.arcs||[]).find(x=>x&&x.id===r.parent):null;
 const arcLk=(a,r)=>!!(a.locked||(r&&(r.locked||(parentArc(a,r)||{}).locked)));
 const chLk=(a,c)=>!!c.locked||arcLk(a,(a.arcs||[]).find(r=>r&&r.id===c.arcId));
+// 18+ marker and music link; left out when unset, so older chapters keep the same output
+const extras=c=>({...(c.nsfw?{nsfw:true}:{}),...(c.music?{music:String(c.music),musicTitle:String(c.musicTitle||'')}:{})});
 const SITE_MEDIA='/content/media/';
 const media=id=>id?SITE_MEDIA+id+'.jpg':null;
 function siteData(X){
@@ -80,7 +82,7 @@ function siteData(X){
     const s={id:a.id,nsfw:!!a.nsfw,title:a.title||'',kind:a.kind==='canon'?'canon':'au',fandomId:a.fandomId||'',summary:rich(a,'summary'),ocIds:a.ocIds||[],cover:img(a.imageId),
       gallery:a.locked?(hold((a.gallery||[]).map(x=>x&&x.id)),[]):(a.gallery||[]).filter(x=>x&&x.id).map(x=>({src:img(x.id),caption:x.caption||''})),
       arcs:arcs.map(r=>{const lk=arcLk(a,r),o={id:r.id,title:a.locked?'':r.title||'',summary:lk?'':r.summary||''};if(lk)o.locked=true;if(r.parent)o.parent=r.parent;if(r.coll)o.coll=true;if((r.links||[]).length)o.links=r.links;return o}),
-      chapters:X.chapters.filter(c=>c.auId===a.id).sort(inStory).map(c=>chLk(a,c)?(hold(c.images||[]),{id:c.id,arcId:pos(c)<arcs.length?c.arcId:'',kind:kindOf(c),title:c.locked&&!arcLk(a,(a.arcs||[]).find(r=>r&&r.id===c.arcId))?c.title||'':'',body:'',images:[],locked:true}):({id:c.id,arcId:pos(c)<arcs.length?c.arcId:'',kind:kindOf(c),title:c.title||'',body:rich(c,'body'),images:(c.images||[]).filter(Boolean).map(img)}))};
+      chapters:X.chapters.filter(c=>c.auId===a.id).sort(inStory).map(c=>chLk(a,c)?(hold(c.images||[]),{id:c.id,arcId:pos(c)<arcs.length?c.arcId:'',kind:kindOf(c),title:c.locked&&!arcLk(a,(a.arcs||[]).find(r=>r&&r.id===c.arcId))?c.title||'':'',body:'',images:[],locked:true}):({id:c.id,arcId:pos(c)<arcs.length?c.arcId:'',kind:kindOf(c),title:c.title||'',body:rich(c,'body'),images:(c.images||[]).filter(Boolean).map(img),...extras(c)}))};
     if(a.locked)s.locked=true;
     if(a.order!=null&&a.order!=='')s.order=+a.order||0;
     return s;
@@ -123,7 +125,7 @@ for (const a of X.aus) {
   if (!/^[0-9a-f]{64}$/.test(a.shareKey || '')) { noKey++; continue; } // still locked, there is just no private link yet
   const K = label => mac(a.shareKey, label).subarray(0, 16), kh = label => K(label).toString('hex');
   const pic = id => { const n = kh('name:' + id), k = kh('img:' + id); pics.push({ id, n, k }); return [n, k]; };
-  for (const c of lkCh) files.set('c-' + c.id, seal(K('ch:' + c.id), JSON.stringify({ title: c.title || '', body: rich(c, 'body'), images: (c.images || []).filter(Boolean).map(pic) })));
+  for (const c of lkCh) files.set('c-' + c.id, seal(K('ch:' + c.id), JSON.stringify({ title: c.title || '', body: rich(c, 'body'), images: (c.images || []).filter(Boolean).map(pic), ...extras(c) })));
   const ring = (id, cs, rs, extra = {}) => okId(id) && files.set('r-' + id, seal(K('share:' + id), JSON.stringify({ ch: cs.filter(c => chLk(a, c)).map(c => [c.id, kh('ch:' + c.id)]), arcs: rs.filter(r => arcLk(a, r)).map(r => ({ id: r.id, title: r.title || '', summary: r.summary || '' })), ...extra })));
   ring(a.id, chs, arcs, a.locked ? { story: 1, gallery: (a.gallery || []).filter(x => x && x.id).map(x => [...pic(x.id), x.caption || '']) } : {});
   for (const r of arcs) {

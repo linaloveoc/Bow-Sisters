@@ -307,6 +307,8 @@ legend{font-weight:700;padding:0 6px}
 .ed:empty::before{content:attr(data-ph);color:var(--mut)}
 .msg{color:var(--mut);margin:10px 0 0;min-height:1.4em}
 input[hidden]{display:none!important}
+.mus{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:16px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card)}.mus>span{flex:1 1 160px}.mus strong,.mus small{display:block;overflow-wrap:anywhere}.mus small{color:var(--mut)}.mus iframe{flex:1 0 100%;width:100%;border:0;border-radius:12px}
+.w18{margin-top:16px;padding:12px 14px;border-radius:14px;border:2px dashed var(--red);background:var(--card);font-weight:700}
 .lock{padding:20px;border-radius:18px;border:2px dashed var(--red);background:var(--card)}
 .lock strong{font-size:18px}
 .lock p{color:var(--mut);margin:6px 0 14px}
@@ -369,7 +371,7 @@ async function openPass(){
     if(g.story)delete s.locked;
     for(const x of g.arcs||[]){const r=(s.arcs||[]).find(y=>y.id===x.id);if(r){r.title=x.title;r.summary=x.summary;delete r.locked}}
     if(g.gallery)s.gz=g.gallery;
-    await Promise.all((g.ch||[]).map(async([cid,k])=>{const c=(s.chapters||[]).find(y=>y.id===cid);if(!c)return;try{const d=await unsealJson('c-'+cid,k);c.title=d.title;c.body=d.body;c.lz=d.images;delete c.locked}catch{}}));
+    await Promise.all((g.ch||[]).map(async([cid,k])=>{const c=(s.chapters||[]).find(y=>y.id===cid);if(!c)return;try{const d=await unsealJson('c-'+cid,k);c.title=d.title;c.body=d.body;c.lz=d.images;for(const k of ['nsfw','music','musicTitle'])if(d[k])c[k]=d[k];delete c.locked}catch{}}));
   }catch{S.passBad=1}
   S.opening=0;draw();
 }
@@ -445,6 +447,8 @@ const focusOk=(v,id)=>{if(v==='author')return true;if(focusCh())return v==='c'&&
   if(!c||c.s!==h.s)return false;
   const own=[h.r,...kidsOf(h.s,focus)].filter(r=>holds(r,c.c));if(own.length&&!own.some(r=>r.id===S.from))S.from=own[0].id;return own.length>0};
 const canSee=s=>!s.nsfw||adult||!!key;
+/* an 18+ chapter asks for the reader's age, and its pictures stay out of covers and galleries until then */
+const ch18=c=>!!c.nsfw&&!adult&&!key;
 const grp=s=>s.nsfw?'nsfw':s.kind==='canon'?'canon':'au';
 const sOrd=(a,b)=>((a.order??1e9)-(b.order??1e9))||(a.title||'').localeCompare(b.title||'');
 const storiesOf=fid=>A.stories.filter(s=>s.fandomId===fid).sort(sOrd);
@@ -474,7 +478,7 @@ function draw(){
   if(focus&&!key&&(story(focus)||arcFind(focus)||chapter(focus))&&!focusOk(v,id)){S.r={v:story(focus)?'s':arcFind(focus)?'arc':'c',id:focus};return draw()}
   const gated=v==='s'?story(id):v==='arc'&&arcFind(id)?arcFind(id).s:v==='c'&&chapter(id)?chapter(id).s:null;
   if(gated&&!canSee(gated))return gatePage(gated);
-  if(gated){const c=v==='c'?chapter(id).c:null,r=v==='arc'?arcFind(id).r:c?arcOf(gated,c):null;if((c||(v==='arc'?r:gated)).locked)return lockPage(gated,r,c)}
+  if(gated){const c=v==='c'?chapter(id).c:null,r=v==='arc'?arcFind(id).r:c?arcOf(gated,c):null;if((c||(v==='arc'?r:gated)).locked)return lockPage(gated,r,c);if(c&&ch18(c))return gatePage(gated,c)}
   if(v==='s'&&story(id))return storyPage(id);
   if(v==='arc'&&arcFind(id))return arcPage(id);
   if(v==='c'&&chapter(id))return chapterPage(id);
@@ -518,7 +522,7 @@ function homePage(){
 function galItems(f){
   const it=(src,caption)=>({src,caption:caption||''}),ok=x=>okImg(x.src);
   return {ph:(f.photos||[]).filter(ok),ocs:A.ocs.filter(o=>o.fandomId===f.id&&okImg(o.art)).sort(byName).map(o=>it(o.art,o.name)),
-    sts:storiesOf(f.id).filter(s=>!s.nsfw).map(s=>({title:s.title,items:[...(s.gallery||[]).map(x=>it(x.src,x.caption)),...(s.chapters||[]).filter(c=>kindOf(c)==='image').flatMap(c=>(c.images||[]).map(x=>it(x,c.title)))].filter(ok)})).filter(x=>x.items.length)};
+    sts:storiesOf(f.id).filter(s=>!s.nsfw).map(s=>({title:s.title,items:[...(s.gallery||[]).map(x=>it(x.src,x.caption)),...(s.chapters||[]).filter(c=>kindOf(c)==='image'&&!c.nsfw).flatMap(c=>(c.images||[]).map(x=>it(x,c.title)))].filter(ok)})).filter(x=>x.items.length)};
 }
 const galN=f=>{const g=galItems(f);return g.ph.length+g.ocs.length+g.sts.reduce((n,x)=>n+x.items.length,0)};
 function galBody(f){
@@ -573,8 +577,8 @@ function storyPage(id){
 
 /* word counts are for the author only */
 const chMeta=c=>{if(c.locked)return 'Locked';const n=(c.lz||c.images||[]).length,w=!key?0:(String(c.body||'').replace(/<[^>]+>/g,m=>/^<\/?(p|br)/i.test(m)?' ':'').match(/\S+/g)||[]).length;return [n?n+(kindOf(c)==='comic'?' page':' image')+(n===1?'':'s'):'',w?w.toLocaleString('en-US')+' word'+(w===1?'':'s'):''].filter(Boolean).join(' · ')};
-const entryList=(k,l,note)=>k==='text'?`<ol class="chs">${l.map((c,i)=>`<li><a href="#c-${esc(c.id)}"><b>${i+1}</b><span>${esc(c.title||'Chapter '+(i+1))}${chMeta(c)?`<small>${c.locked?LK+' ':''}${chMeta(c)}</small>`:''}</span></a></li>`).join('')}</ol>`:`<div class="grid">${l.map((c,i)=>`<a class="card" href="#c-${esc(c.id)}">${pic((c.images||[])[0]||c.cv,'#4fb8c6',c.title)}<strong>${esc(c.title||KL[k][1]+' '+(i+1))}</strong><span>${c.locked?LK+' ':''}${chMeta(c)}</span>${note&&note(c)?`<span>${esc(note(c))}</span>`:''}</a>`).join('')}</div>`;
-const arcCard=(s,r,i)=>{const cs=allIn(s,r),ks=kidsOf(s,r.id),cv=cs.find(c=>(c.images||[]).length||c.cv);return `<a class="story" href="#arc-${esc(r.id)}">${pic(cv?(cv.images||[])[0]||cv.cv:null,fcol(s.fandomId),r.title)}<div><span class="badge">Story ${i+1}</span>${lkBadge(r)}<strong>${esc(r.title||'Untitled story')}</strong>${r.summary?`<p>${esc(r.summary)}</p>`:''}<small>${r.locked?'Coming soon':[ks.length?nSt(ks.length):'',kindSum(cs)].filter(Boolean).join(' · ')||'Nothing to read yet'}</small></div></a>`};
+const entryList=(k,l,note)=>k==='text'?`<ol class="chs">${l.map((c,i)=>`<li><a href="#c-${esc(c.id)}"><b>${i+1}</b><span>${esc(c.title||'Chapter '+(i+1))}${chMeta(c)||c.nsfw||c.music?`<small>${c.nsfw?B18+' ':''}${c.locked?LK+' ':''}${[chMeta(c),c.music?'♫ Music':''].filter(Boolean).join(' · ')}</small>`:''}</span></a></li>`).join('')}</ol>`:`<div class="grid">${l.map((c,i)=>`<a class="card" href="#c-${esc(c.id)}">${pic(ch18(c)?'':(c.images||[])[0]||c.cv,'#4fb8c6',c.title)}<strong>${esc(c.title||KL[k][1]+' '+(i+1))}</strong><span>${c.nsfw?B18+' ':''}${c.locked?LK+' ':''}${[chMeta(c),c.music?'♫ Music':''].filter(Boolean).join(' · ')}</span>${note&&note(c)?`<span>${esc(note(c))}</span>`:''}</a>`).join('')}</div>`;
+const arcCard=(s,r,i)=>{const cs=allIn(s,r),ks=kidsOf(s,r.id),cv=cs.find(c=>!ch18(c)&&((c.images||[]).length||c.cv));return `<a class="story" href="#arc-${esc(r.id)}">${pic(cv?(cv.images||[])[0]||cv.cv:null,fcol(s.fandomId),r.title)}<div><span class="badge">Story ${i+1}</span>${lkBadge(r)}<strong>${esc(r.title||'Untitled story')}</strong>${r.summary?`<p>${esc(r.summary)}</p>`:''}<small>${r.locked?'Coming soon':[ks.length?nSt(ks.length):'',kindSum(cs)].filter(Boolean).join(' · ')||'Nothing to read yet'}</small></div></a>`};
 function arcPage(id){
   S.from=id;
   const {s,r}=arcFind(id),f=fandom(s.fandomId)||{},par=parentOf(s,r),coll=!par&&isColl(s,r),kids=kidsOf(s,id),cs=coll?allIn(s,r):shownIn(s,r),by=k=>k==='story'?kids:cs.filter(c=>kindOf(c)===k),arcs=sibsOf(s,r),ai=arcs.indexOf(r),up=par?'arc-'+par.id:'s-'+s.id,only=!!focusArc()&&focus===id;
@@ -592,6 +596,30 @@ function arcPage(id){
   $('#main').innerHTML=hero(f.color,`${only?`<p style="margin:0;font-weight:700">${esc(s.title)}</p>`:`<a class="back" href="#${esc(up)}">← ${esc(par?par.title:s.title)}</a><p style="margin:0;font-weight:700">${coll?nSt(kids.length)+' inside':`Story ${ai+1} of ${arcs.length}`}</p>`}<h1>${esc(r.title||'Untitled story')}</h1>${r.summary?`<p style="white-space:pre-wrap;max-width:62ch">${esc(r.summary)}</p>`:''}<div class="row"><button class="btn light" data-share="${esc(id)}">↗ Share</button>${key?`<button class="btn edit sm" data-act="editArc">✎ Edit ${coll?'collection':'story'}</button>`:''}</div><nav class="tabs" aria-label="Story sections">${tabs.map(tab).join('')}</nav>`,'tabbed')+
   `<div class="wrap sec">${key?`<div class="tools">${t==='story'?'<button class="btn" data-act="addKid">+ Add story</button>':`<button class="btn" data-act="addCh">+ Add ${t==='image'?'images':KL[t][1].toLowerCase()}</button>`}</div>`:''}${body}${only?'':`<div class="pager" style="max-width:none">${ai>0?`<a class="btn ghost" href="#arc-${esc(arcs[ai-1].id)}">← ${esc(arcs[ai-1].title)}</a>`:'<span></span>'}${ai<arcs.length-1?`<a class="btn" href="#arc-${esc(arcs[ai+1].id)}">${esc(arcs[ai+1].title)} →</a>`:`<a class="btn ghost" href="#${esc(up)}">All stories</a>`}</div>`}</div>`;
 }
+
+/* ---------- music: a chapter can link one song or playlist. Only these four services are accepted; em is the address of their own player ---------- */
+const musicOf=v=>{
+  let u;try{u=new URL(String(v||'').trim())}catch{return null}
+  if(u.protocol!=='https:'||u.username||u.port)return null;
+  const h=u.hostname.replace(/^(www|m)\./,''),p=u.pathname,ok=x=>x&&/^[\w-]{6,64}$/.test(x);let m;
+  if(h==='youtu.be'||h==='youtube.com'||h==='music.youtube.com'){
+    const id=h==='youtu.be'?p.slice(1).split('/')[0]:u.searchParams.get('v')||(/^\/(?:shorts|embed|live)\/([^/]+)/.exec(p)||[])[1],l=u.searchParams.get('list');
+    if(ok(id))return {n:'YouTube',url:u.href,em:'https://www.youtube-nocookie.com/embed/'+id+'?playsinline=1'+(ok(l)?'&list='+l:''),h:200};
+    return ok(l)?{n:'YouTube',url:u.href,em:'https://www.youtube-nocookie.com/embed/videoseries?list='+l,h:200}:null;
+  }
+  if(h==='open.spotify.com'){m=/^\/(?:intl-[\w-]+\/)?(track|album|playlist|episode|show|artist)\/([A-Za-z0-9]{10,40})/.exec(p);return m?{n:'Spotify',url:u.href,em:`https://open.spotify.com/embed/${m[1]}/${m[2]}`,h:152}:null}
+  if(h==='music.apple.com'&&/^\/[a-z]{2}\/(album|playlist|song)\/./.test(p)){const i=u.searchParams.get('i');return {n:'Apple Music',url:u.href,em:'https://embed.music.apple.com'+p+(/^\d+$/.test(i||'')?'?i='+i:''),h:/\/song\//.test(p)||i?175:450}}
+  if(h==='soundcloud.com'&&/^\/[^/]+\/[^/]+/.test(p))return {n:'SoundCloud',url:u.href,em:'https://w.soundcloud.com/player/?color=%23d61f3c&url='+encodeURIComponent('https://soundcloud.com'+p),h:166};
+  if(['on.soundcloud.com','spotify.link'].includes(h)&&p.length>1)return {n:h==='spotify.link'?'Spotify':'SoundCloud',url:u.href,em:'',h:0};
+  return null;
+};
+const NOTE='<svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 3v13.2a3.3 3.3 0 1 1-2-3V7.3l-8 1.8v9.1a3.3 3.3 0 1 1-2-3V5.7z"/></svg>';
+const B18='<span class="badge" style="background:#141a33;color:#fff">18+</span>';
+/* the player loads only when a reader taps Play, so nothing plays or tracks before that */
+const musBar=c=>{const m=musicOf(c.music);return m?`<div class="wrap"><div class="mus" id="mus">${NOTE}<span><strong>${esc(c.musicTitle||'Music for this '+KL[kindOf(c)][1].toLowerCase())}</strong><small>on ${m.n}</small></span>${m.em?`<button type="button" class="btn sm" data-music="${esc(c.id)}">▶ Play</button>`:`<a class="btn sm" href="${esc(m.url)}" target="_blank" rel="noopener">Play ↗</a>`}</div></div>`:''};
+function openMusic(b){const h=chapter(b.dataset.music),m=h&&musicOf(h.c.music);if(!m||!m.em)return;const f=document.createElement('iframe');f.src=m.em;f.height=m.h;f.title='Music player: '+(h.c.musicTitle||m.n);f.allow='autoplay; encrypted-media; fullscreen';f.referrerPolicy='strict-origin-when-cross-origin';
+  const a=document.createElement('a');a.className='btn ghost sm';a.href=m.url;a.target='_blank';a.rel='noopener';a.textContent='Open in '+m.n+' ↗';b.replaceWith(a);$('#mus').append(f);a.focus()}
+const warn18=c=>c.nsfw?`<div class="wrap"><p class="w18">${B18} This ${KL[kindOf(c)][1].toLowerCase()} has 18+ content.</p></div>`:'';
 
 /* ---------- reading styles ----------
    Readers pick how a chapter looks; the choice, font and size stay in their browser.
@@ -728,7 +756,7 @@ function chapterPage(id){
   rd.c.orig=`<article class="wrap read">${(c.images||[]).filter(okImg).map((x,j)=>`<img class="cpage" src="${esc(x)}" alt="${k==='comic'?'Page':'Image'} ${j+1}" loading="lazy">`).join('')}${c.body?`<div class="rich">${rich(c.body)}</div>`:''}${!c.body&&!(c.images||[]).length?'<p class="mut">This chapter is empty.</p>':''}</article>`;
   rd.frac=+marks[id]||0;
   $('#main').innerHTML=hero(f.color,`${solo?`<p style="margin:0;font-weight:700">${esc(s.title)}</p>`:`<a class="back" href="${back}">← ${esc(r?r.title:s.title)}</a>`}<p style="margin:0">${KL[k][1]} ${i+1} of ${chs.length}</p><h1 style="font-size:clamp(28px,6vw,44px)">${esc(c.title||KL[k][1]+' '+(i+1))}</h1>${key?'<div class="tools"><button class="btn edit sm" data-act="editCh">✎ Edit chapter</button></div>':''}`)+
-  `${rdBar()}<div id="rdBody"></div>
+  `${warn18(c)}${musBar(c)}${rdBar()}<div id="rdBody"></div>
   <section class="wrap talk"><h2>Reactions</h2><div class="reacts" id="reacts"></div><p class="mut" id="rMsg" role="status" style="margin-top:6px"></p>
   <h2 style="margin-top:26px">Comments</h2><div id="clist"><p class="mut">Loading comments…</p></div>
   <form id="cForm"><label for="cName">Your name</label><input id="cName" maxlength="40" autocomplete="nickname" value="${esc(load('bsa-name'))}" required>
@@ -760,8 +788,8 @@ function guidePage(){
   if(S.jump){const el=document.getElementById(S.jump);S.jump=null;if(el)el.scrollIntoView()}
 }
 
-function gatePage(s){
-  $('#main').innerHTML=`<div class="wrap sec" style="max-width:560px"><div class="lock" style="margin-top:20px"><span class="badge" style="background:#141a33;color:#fff">18+</span><h2 style="margin-top:10px">${esc(s.title)}</h2><p>This story is in the NSFW section. All characters in it are adults. Enter your date of birth to confirm you’re 18 or older.</p>
+function gatePage(s,c){
+  $('#main').innerHTML=`<div class="wrap sec" style="max-width:560px"><div class="lock" style="margin-top:20px"><span class="badge" style="background:#141a33;color:#fff">18+</span><h2 style="margin-top:10px">${esc(c?c.title||s.title:s.title)}</h2><p>${c?'This chapter has 18+ content.':'This story is in the NSFW section. All characters in it are adults.'} Enter your date of birth to confirm you’re 18 or older.</p>
   <form id="ageForm"><label for="dob">Date of birth</label><input id="dob" type="date" required max="${new Date().toISOString().slice(0,10)}"><div class="row"><button class="btn" type="submit">Continue</button>${focus&&!key?'':'<a class="btn ghost" href="#home">Go back</a>'}</div><p class="msg" id="ageMsg" role="status"></p></form></div></div>`;
 }
 function ageSheet(){sheet(`<form id="ageForm"><h2>Verify your age</h2><p class="mut">The NSFW section is for adults only. All characters in it are adults. Enter your date of birth to confirm you’re 18 or older.</p><label for="dob">Date of birth</label><input id="dob" type="date" required max="${new Date().toISOString().slice(0,10)}"><div class="row"><button class="btn" type="submit">Continue</button><button type="button" class="btn ghost" data-close>Cancel</button></div><p class="msg" id="ageMsg" role="status"></p></form>`,true)}
@@ -879,9 +907,9 @@ function drawCh(){
   <label>Title<input id="c_title" value="${esc(d.title)}" placeholder="e.g. The first meeting"></label>
   <label>Number<select id="c_pos">${Array.from({length:n},(_,i)=>`<option value="${i}" ${i===d.pos?'selected':''}>${i+1}</option>`).join('')}</select></label>
   <fieldset><legend>${{text:'Illustrations (optional)',comic:'Comic pages',image:'Images'}[d.kind]} (${d.images.length})</legend>${d.images.length?`<div class="pgs">${d.images.map((x,i)=>`<div><img src="${esc(thumb(x))}" alt="Page ${i+1}"><span>${i+1}</span><button type="button" class="rm l" data-pgl="${i}" aria-label="Move page ${i+1} earlier">‹</button><button type="button" class="rm r" data-rmpg="${i}" aria-label="Remove page ${i+1}">×</button></div>`).join('')}</div>`:'<p class="mut">Add them in the order you want them shown. They show above any text.</p>'}<label class="upl" style="margin-top:10px">+ Add pages<input type="file" id="pgUp" accept="image/*" multiple hidden></label></fieldset>
-  ${richEd('c_body','Chapter text (optional for comics)',d.body||'','long','Write or paste your chapter. Bold and italics are kept.')}${btns(d.id?'delCh':'')}</form>`,true);
+  ${richEd('c_body','Chapter text (optional for comics)',d.body||'','long','Write or paste your chapter. Bold and italics are kept.')}<fieldset><legend>Music (optional)</legend><label>Link to a song or playlist<input id="c_mus" inputmode="url" autocapitalize="off" autocomplete="off" value="${esc(d.music||'')}" placeholder="YouTube, Spotify, Apple Music or SoundCloud"></label><label>Song name<input id="c_must" maxlength="120" value="${esc(d.musicTitle||'')}" placeholder="What readers see on the music bar"></label><p id="musMsg" role="alert" style="margin:8px 0 0;font-weight:700" hidden></p></fieldset><fieldset><legend>Content warning</legend><div class="checks"><label><input type="checkbox" id="c_nsfw" ${d.nsfw?'checked':''}>18+ <small>readers see a warning and confirm their age first. Adult characters only</small></label></div></fieldset>${btns(d.id?'delCh':'')}</form>`,true);
 }
-function readCh(){const d=S.draft;if(!$('#chForm'))return;d.title=$('#c_title').value.trim();d.pos=+$('#c_pos').value;d.body=readEd('c_body');d.kind=(document.querySelector('[name=ckind]:checked')||{}).value||'text';const a=$('#c_arc');if(a)d.arcId=a.value}
+function readCh(){const d=S.draft;if(!$('#chForm'))return;d.title=$('#c_title').value.trim();d.pos=+$('#c_pos').value;d.body=readEd('c_body');{const n=$('#c_nsfw'),u=$('#c_mus').value.trim(),t=$('#c_must').value.trim();if(n.checked)d.nsfw=true;else delete d.nsfw;if(u)d.music=u;else delete d.music;if(u&&t)d.musicTitle=t;else delete d.musicTitle}d.kind=(document.querySelector('[name=ckind]:checked')||{}).value||'text';const a=$('#c_arc');if(a)d.arcId=a.value}
 
 function editEv(id){const e=id?A.events.find(x=>x.id===id):null,max=Math.max(0,...A.events.map(e=>+e.order||0));S.kind='ev';S.draft=e?clone(e):{id:null,title:'',when:'',text:'',order:max+1,fandomId:curF(),ocIds:[]};drawEv()}
 function drawEv(){
@@ -932,7 +960,7 @@ document.addEventListener('submit',async e=>{
   if(t.id==='fForm'){const name=$('#a_name').value.trim();if(!name)return;const color=(document.querySelector('[name=col]:checked')||{}).value||COLORS[0];const id=d.id||uid();const i=next.fandoms.findIndex(x=>x.id===id),v={...d,id,name,color};i<0?next.fandoms.push(v):next.fandoms[i]=v;if(await saveAll(next)){close();go('an-'+id)}}
   if(t.id==='ocForm'){readOC();if(!d.name)return;const id=d.id||uid();d.rels=d.rels.filter(r=>r.id);const v={...d,id},i=next.ocs.findIndex(x=>x.id===id);i<0?next.ocs.push(v):next.ocs[i]=v;if(await saveAll(next)){close();go('oc-'+id)}}
   if(t.id==='sForm'){readS();if(!d.title)return;const id=d.id||uid();const old=next.stories.find(x=>x.id===id);const v={...d,id,chapters:old?old.chapters:[],gallery:old?old.gallery:[]};const i=next.stories.findIndex(x=>x.id===id);i<0?next.stories.push(v):next.stories[i]=v;if(await saveAll(next)){close();go('s-'+id)}}
-  if(t.id==='chForm'){readCh();const s=next.stories.find(x=>x.id===d.sid);if(!s)return;const id=d.id||uid();const v={id,arcId:d.arcId||'',kind:d.kind,title:d.title,body:d.body,images:d.images};if(d.locked)v.locked=true;s.chapters=(s.chapters||[]).filter(c=>c.id!==id);const g=groupOf(s,v),at=g[d.pos];s.chapters.splice(at?s.chapters.indexOf(at):g.length?s.chapters.indexOf(g[g.length-1])+1:s.chapters.length,0,v);if(await saveAll(next)){close();go('c-'+id)}}
+  if(t.id==='chForm'){readCh();if(d.music&&!musicOf(d.music)){const m=$('#musMsg');m.textContent='That link won’t work here. Copy the full share link from YouTube, Spotify, Apple Music or SoundCloud.';m.hidden=false;$('#c_mus').focus();return}const s=next.stories.find(x=>x.id===d.sid);if(!s)return;const id=d.id||uid();const v={id,arcId:d.arcId||'',kind:d.kind,title:d.title,body:d.body,images:d.images};if(d.locked)v.locked=true;for(const k of ['nsfw','music','musicTitle'])if(d[k])v[k]=d[k];s.chapters=(s.chapters||[]).filter(c=>c.id!==id);const g=groupOf(s,v),at=g[d.pos];s.chapters.splice(at?s.chapters.indexOf(at):g.length?s.chapters.indexOf(g[g.length-1])+1:s.chapters.length,0,v);if(await saveAll(next)){close();go('c-'+id)}}
   if(t.id==='arcForm'){const s=next.stories.find(x=>x.id===d.sid),title=$('#r_title').value.trim();if(!s||!title)return;const id=d.id||uid(),v={id,title,summary:$('#r_sum').value.trim()};s.arcs=s.arcs||[];const i=s.arcs.findIndex(x=>x.id===id);for(const k of ['parent','coll','links','locked']){const x=i<0?d[k]:s.arcs[i][k];if(x)v[k]=x}i<0?s.arcs.push(v):s.arcs[i]=v;if(await saveAll(next)){close();go('arc-'+id)}}
   if(t.id==='phForm'){const x=(next.fandoms.find(f=>f.id===S.r.id).photos||[]).find(p=>p.src===d.src);if(!x)return;x.caption=$('#ph_cap').value.trim();if(await saveAll(next)){close();draw()}}
   if(t.id==='evForm'){readEv();if(!d.title)return;const id=d.id||uid();const v={...d,id},i=next.events.findIndex(x=>x.id===id);i<0?next.events.push(v):next.events[i]=v;if(await saveAll(next)){close();go('tl-'+d.fandomId)}}
@@ -971,6 +999,7 @@ document.addEventListener('click',async e=>{
   const z=e.target.closest('.classic img[data-full],.xgal img[data-full]');if(z){const cap=(z.closest('figure')?.querySelector('figcaption')?.textContent)||'';sheet(`<img src="${esc(z.dataset.full)}" alt="${esc(z.alt||'')}">${cap?`<p>${esc(cap)}</p>`:''}<div class="row"><button class="btn ghost" data-close>Close</button></div>`);return}
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(readTap(d))return;
+  if(d.music){openMusic(b);return}
   if('close' in d){const go=S.kind==='read'&&b.classList.contains('btn');close();if(go&&$('#rdBar'))$('#rdBar').scrollIntoView({behavior:calm()?'auto':'smooth'});return}
   if(d.fmt){try{document.execCommand('styleWithCSS',false,false)}catch{}document.execCommand(d.fmt);return}
   if(d.jump){const el=document.getElementById(d.jump);if(el)el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});return}
